@@ -28,7 +28,10 @@ class AuthTest extends TestCase
         $this->seed();
 
         $this->assertDatabaseCount('users', 3);
-        $this->assertDatabaseCount('ruangans', 2);
+        $this->assertDatabaseCount('ruangans', 10);
+        $this->assertDatabaseHas('ruangans', ['nama_ruangan' => 'Ruang A', 'kapasitas' => 12]);
+        $this->assertDatabaseHas('ruangans', ['nama_ruangan' => 'Ruang B', 'kapasitas' => 24]);
+        $this->assertDatabaseCount('pengajuans', 3600);
         $this->assertDatabaseHas('users', ['email' => 'admin@instansi.go.id', 'is_admin' => true]);
         $this->assertSame(1, User::where('is_admin', true)->count());
         $this->assertTrue(Hash::check('new-local-password', $budi->refresh()->password));

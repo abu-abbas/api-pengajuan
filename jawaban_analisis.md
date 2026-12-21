@@ -24,7 +24,7 @@ Contoh perbedaan antara 403 dan 422
 {
   "message": "Validasi gagal.",
   "error_code": "VALIDATION_ERROR",
-  "request_id": "e60bfe3e-d624-4ad4-92d6-45ee77505c77",
+  "request_id": "853190e0-3ea8-430a-8f70-eca47ad89c04",
   "errors": {
     "jam_selesai": [
       "The jam selesai field must be a date after jam mulai."
@@ -66,15 +66,15 @@ Dalam [pengujian curl](docs/hasil-curl.png), upaya login keenam Budi menghasilka
 
 ```http
 HTTP/1.1 429 Too Many Requests
-Retry-After: 57
-X-Request-ID: 902a9bb2-3d41-4469-95e0-b23d1912bdbc
+Retry-After: 56
+X-Request-ID: 6f326de8-bf01-4e92-bdad-7d24180d5d71
 ```
 
 ```json
 {
   "message": "Terlalu banyak permintaan.",
   "error_code": "RATE_LIMITED",
-  "request_id": "902a9bb2-3d41-4469-95e0-b23d1912bdbc",
+  "request_id": "6f326de8-bf01-4e92-bdad-7d24180d5d71",
   "errors": {}
 }
 ```
@@ -113,10 +113,26 @@ Pagination berbasis offset mendukung nomor halaman dan jumlah total. Halaman yan
 
 Query pertama menghitung total. Query kedua mengambil data halaman. Permintaan dengan token asli dan cache database juga dapat menjalankan query autentikasi dan pembatasan permintaan.
 
+### Rencana query SQLite
+
+[Tes data demo](tests/Feature/DemoPengajuanTest.php) menjalankan endpoint pada 3.600 pengajuan di 36 bulan. Tes memeriksa jumlah query dan menjalankan `EXPLAIN QUERY PLAN` pada SQL pengambilan halaman beserta parameter aslinya. Pengukuran memakai halaman kedua dengan urutan `created_at DESC, id DESC`.
+
+| Skenario | Total terlihat | Query untuk 1 / 100 baris | Indeks untuk mengambil halaman |
+|---|---:|---:|---|
+| Admin | 3.600 | 2 / 2 | `pengajuans_active_created` |
+| Admin, status diajukan | 900 | 2 / 2 | `pengajuans_status_created_at_index` |
+| Budi | 1.800 | 2 / 2 | `pengajuans_user_id_created_at_index` |
+| Siti, status diajukan | 450 | 2 / 2 | `pengajuans_active_owner_status` |
+
+Sebelum [migrasi indeks](database/migrations/2026_12_22_000000_index_active_pengajuan_lists.php), SQLite memindai tabel dan membuat B-tree sementara untuk mengurutkan daftar admin. Setelah migrasi, SQLite membaca indeks aktif sesuai urutan. Untuk filter pemilik dan status, SQLite kini mencari kedua nilai melalui satu indeks. Dua indeks baru hanya memuat baris dengan `deleted_at IS NULL`.
+
+Hasil ini berlaku untuk urutan bawaan di SQLite yang diuji. Pengurutan lain, seperti `tanggal`, dapat memakai rencana berbeda. Jumlah query yang tetap mencegah pola N+1 pada jalur ini. Waktu pencarian masih dipengaruhi ukuran data, offset dan cache.
+
 Jalankan pemeriksaan khusus dari direktori proyek.
 
 ```bash
 php artisan test --filter=AuthTest
 php artisan test --filter=test_request_id_is_shared
 php artisan test --filter=test_list_uses_two_queries
+php artisan test --filter=DemoPengajuanTest
 ```

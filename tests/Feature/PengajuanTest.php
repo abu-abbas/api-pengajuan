@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Pengajuan;
 use App\Models\User;
+use Database\Seeders\RuanganSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +27,7 @@ class PengajuanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed();
+        $this->seed([UserSeeder::class, RuanganSeeder::class]);
         $this->owner = User::where('email', 'budi@instansi.go.id')->firstOrFail();
         $this->other = User::where('email', 'siti@instansi.go.id')->firstOrFail();
         $this->admin = User::where('is_admin', true)->firstOrFail();

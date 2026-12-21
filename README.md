@@ -3,7 +3,8 @@
 REST API ini menggunakan Laravel 13, Sanctum dan SQLite. Pengguna mengelola pengajuan sendiri. Admin dapat mengakses semua pengajuan dan memberi keputusan.
 
 - [Instalasi lokal](#instalasi-lokal)
-- [Akun dan ruangan demo](#akun-dan-ruangan-demo)
+- [Data demo lintas tahun](#data-demo-lintas-tahun)
+- [Uji pagination dan N+1](#uji-pagination-dan-n1)
 - [Arsitektur](#arsitektur)
   - [Diagram pola arsitektur](#diagram-pola-arsitektur)
   - [Struktur direktori](#struktur-direktori)
@@ -36,9 +37,11 @@ php artisan serve --host=127.0.0.1 --port=9000 --no-reload
 
 Jika berkas `.env` sudah ada dan `APP_KEY` masih kosong, jalankan `php artisan key:generate` sekali. Pertahankan kunci yang sudah terisi. Untuk menjalankan ulang aplikasi, cukup jalankan perintah terakhir. Jalankan `curl -i http://127.0.0.1:9000/up` dari terminal lain. Server yang aktif merespons dengan HTTP 200.
 
-## Akun dan ruangan demo
+## Data demo lintas tahun
 
-`DatabaseSeeder` memanggil `UserSeeder` dan menambahkan ruangan. Jalankan `php artisan db:seed --class=UserSeeder` jika hanya memerlukan akun. Metode `fillAndInsertOrIgnore` memasukkan ketiga akun dalam satu query. SQLite melewati email yang sudah terdaftar sehingga kata sandi dan peran lama tetap berlaku.
+Untuk memperbarui database lokal yang sudah ada, jalankan `php artisan migrate --seed`. Perintah ini menambahkan indeks dan mengisi data demo. Gunakan lingkungan `local` atau `testing`.
+
+[DatabaseSeeder](database/seeders/DatabaseSeeder.php) menjalankan tiga seeder dalam satu transaksi. Pada database baru, hasilnya adalah **3 pengguna, 10 ruangan dan 3.600 pengajuan**.
 
 | Peran | Email | Kata sandi awal |
 |---|---|---|
@@ -46,7 +49,38 @@ Jika berkas `.env` sudah ada dan `APP_KEY` masih kosong, jalankan `php artisan k
 | Pengguna | budi@instansi.go.id | password |
 | Pengguna | siti@instansi.go.id | password |
 
-Basis data baru berisi Ruang A (ID 1, kapasitas 12) dan Ruang B (ID 2, kapasitas 24). Seeder demo hanya berjalan di lingkungan `local` dan `testing`. Gunakan basis data terpisah untuk produksi.
+- [UserSeeder](database/seeders/UserSeeder.php) memasukkan tiga akun dalam satu query. Email yang sudah terdaftar mempertahankan kata sandi dan perannya.
+- [RuanganSeeder](database/seeders/RuanganSeeder.php) menyiapkan Ruang A sampai J dengan kapasitas 8–80 orang. Setiap ruangan mendapat 360 pengajuan.
+- [PengajuanSeeder](database/seeders/PengajuanSeeder.php) membuat 100 pengajuan per bulan selama 36 bulan. Tanggal kegiatan dimulai pada 1 Januari tahun sebelumnya dan berakhir pada 31 Desember tahun berikutnya. Tahun acuan mengikuti waktu Jakarta saat pengisian pertama.
+
+| Pemilik | Draft | Diajukan | Disetujui | Ditolak | Total |
+|---|---:|---:|---:|---:|---:|
+| Budi | 450 | 450 | 450 | 450 | 1.800 |
+| Siti | 450 | 450 | 450 | 450 | 1.800 |
+| Total | 900 | 900 | 900 | 900 | 3.600 |
+
+Jika pengisian pertama berlangsung pada 2026, data mencakup 2025–2027. Setiap tahun berisi 1.200 pengajuan. Data historis membantu menguji pencarian. Validasi POST dan PUT tetap mengharuskan tanggal hari ini atau sesudahnya.
+
+Seeder melewati seluruh paket pengajuan jika menemukan judul berawalan `[Demo Rapat] `, termasuk pada baris yang sudah dihapus secara logis. Menjalankan ulang seeder mempertahankan rentang tahun, perubahan dan penghapusan selama penanda tersebut masih ada. Data di luar paket demo dapat menambah jumlah hasil.
+
+### Uji pagination dan N+1
+
+Untuk melihat pergantian tahun di Postman, jalankan **Login admin**. Gunakan token `{{token_admin}}` sebagai Bearer Token. Pada data demo awal, bandingkan baris terakhir halaman 12 dan baris pertama halaman 13.
+
+```http
+GET {{base_url}}/pengajuan?sort=tanggal&order=asc&per_page=100&page=12
+GET {{base_url}}/pengajuan?sort=tanggal&order=asc&per_page=100&page=13
+```
+
+Tanggal harus berpindah dari 31 Desember ke 1 Januari. Ulangi dengan halaman 24 dan 25 untuk pergantian tahun kedua. Gunakan kolom `tanggal` agar hasil mengikuti jadwal kegiatan.
+
+Untuk mengukur jumlah query dan memeriksa indeks SQLite, jalankan perintah berikut dari direktori proyek.
+
+```bash
+php artisan test --filter=DemoPengajuanTest
+```
+
+Tes membuat 3.600 pengajuan pada SQLite dalam memori. Tes mengukur query HTTP untuk halaman berisi 1 dan 100 baris, dengan dan tanpa filter status. Lihat [hasil EXPLAIN QUERY PLAN](jawaban_analisis.md#rencana-query-sqlite) untuk urutan bawaan `created_at DESC, id DESC`.
 
 ## Arsitektur
 
@@ -150,6 +184,8 @@ api-pengajuan/
 │   ├── migrations/
 │   └── seeders/
 │       ├── DatabaseSeeder.php
+│       ├── PengajuanSeeder.php
+│       ├── RuanganSeeder.php
 │       └── UserSeeder.php
 ├── docs/
 │   └── hasil-curl.png
@@ -165,6 +201,7 @@ api-pengajuan/
 ├── tests/
 │   ├── Feature/
 │   │   ├── AuthTest.php
+│   │   ├── DemoPengajuanTest.php
 │   │   └── PengajuanTest.php
 │   ├── Unit/
 │   │   └── PengajuanStatusTest.php
@@ -326,15 +363,17 @@ Hasil verifikasi lokal menggunakan Laravel 13.48.0 dan SQLite. PHPUnit memakai b
 | Pemeriksaan | Hasil | Cakupan |
 |---|---|---|
 | [Unit](tests/Unit) | 9 tes, 9 assertion lulus | Perubahan status dan keputusan admin |
-| [Feature](tests/Feature) | 20 tes, 158 assertion lulus | CRUD, token, hak akses, validasi, proxy, kuota, ID log, query dan seeder |
+| [Feature](tests/Feature) | 27 tes, 249 assertion lulus | CRUD, token, hak akses, validasi, proxy, kuota, ID log, indeks, query dan data lintas tahun |
 | Postman melalui Newman | 18 permintaan, 32 pemeriksaan lulus | Alur tiga pengguna dan respons penolakan |
 | curl | 21 permintaan sesuai harapan | Hak akses, keputusan, logout, IP bersama dan kecocokan ID log |
 
-Untuk memeriksa kemampuan tes mendeteksi regresi, enam kesalahan disimulasikan satu per satu pada salinan kode terpisah. Setiap simulasi membuat tes terkait gagal.
+Untuk memeriksa kemampuan tes mendeteksi regresi, delapan jenis kesalahan disimulasikan satu per satu pada salinan kode terpisah. Setiap simulasi membuat tes terkait gagal.
 
 | Kesalahan yang disimulasikan | Dampak yang terdeteksi |
 |---|---|
 | Pencarian pengguna per baris | Jumlah query naik dari 2 menjadi 102 untuk 100 pengajuan. |
+| Indeks urutan bawaan admin dihilangkan | SQLite kembali membuat B-tree sementara untuk mengurutkan hasil. |
+| Seeder hanya mengisi 35 bulan | Pemeriksaan distribusi mendeteksi satu bulan yang hilang. |
 | ID log berbeda dari ID respons | Pemeriksaan ID pada log gagal. |
 | Kuota lima percobaan hanya memakai IP | Akun yang berbagi IP menerima 429 terlalu awal. |
 | Batas per email dinaikkan dari 10 ke 11 | Permintaan ke-11 mencapai validasi dan menghasilkan 422, padahal tes mengharapkan 429. |
