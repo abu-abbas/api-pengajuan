@@ -13,6 +13,12 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_demo_users_are_seeded_in_one_query(): void
+    {
+        $this->expectsDatabaseQueryCount(1);
+        $this->seed(UserSeeder::class);
+    }
+
     public function test_demo_seeder_is_repeatable_and_preserves_changed_passwords(): void
     {
         $this->seed();

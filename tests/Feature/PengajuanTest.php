@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PengajuanTest extends TestCase
@@ -99,6 +100,36 @@ class PengajuanTest extends TestCase
         $this->postJson('/api/pengajuan', $this->payload() + ['status' => 'disetujui'])
             ->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->assertDatabaseCount('pengajuans', 0);
+    }
+
+    public static function listPages(): array
+    {
+        return [
+            'owner, one record' => [false, 1],
+            'owner, full page' => [false, 100],
+            'admin, one record' => [true, 1],
+            'admin, full page' => [true, 100],
+        ];
+    }
+
+    #[DataProvider('listPages')]
+    public function test_list_uses_two_queries_regardless_of_page_size(bool $asAdmin, int $pageSize): void
+    {
+        $row = $this->payload() + ['status' => 'diajukan'];
+        Pengajuan::query()->insert([
+            ...array_fill(0, 100, $row + ['user_id' => $this->owner->id]),
+            $row + ['user_id' => $this->other->id],
+        ]);
+
+        if ($asAdmin) {
+            Sanctum::actingAs($this->admin);
+        }
+
+        $this->expectsDatabaseQueryCount(2);
+        $this->getJson("/api/pengajuan?status=diajukan&per_page=$pageSize")
+            ->assertOk()
+            ->assertJsonCount($pageSize, 'data')
+            ->assertJsonPath('meta.total', $asAdmin ? 101 : 100);
     }
 
     public function test_filter_pagination_sort_and_limits(): void

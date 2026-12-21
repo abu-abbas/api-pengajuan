@@ -145,6 +145,8 @@ unset TOKEN
 
 PHPUnit menggunakan SQLite dalam memori. Unit test memeriksa aturan perubahan status. Feature test memeriksa request HTTP, database, hak akses, validasi, log, token dan seeder.
 
+Tes regresi N+1 membandingkan halaman berisi 1 dan 100 pengajuan untuk pemilik dan admin. Kedua ukuran halaman memakai dua query untuk pagination, satu untuk menghitung total dan satu untuk mengambil data. Tes memakai autentikasi simulasi Sanctum dan cache dalam memori. Eloquent memblokir lazy loading pada koleksi model di lingkungan lokal dan pengujian. UserSeeder memasukkan tiga akun dalam satu query.
+
 ```bash
 php artisan test --testsuite=Unit
 php artisan test --testsuite=Feature
