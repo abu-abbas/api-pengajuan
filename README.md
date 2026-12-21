@@ -141,6 +141,12 @@ api -i -X POST "$BASE/logout"
 unset TOKEN
 ```
 
+## Penelusuran log
+
+Salin nilai header respons `X-Request-ID` dari Postman. Cari nilai tersebut di `storage/logs/laravel.log`. Middleware `ApiContext` membuat UUID di server sebelum meneruskan permintaan `/api/*`. Semua log Laravel selama pemrosesan permintaan memakai `context.request_id` yang sama di seluruh channel. Respons error juga memuat `request_id` di body JSON.
+
+Middleware membersihkan ID saat permintaan berakhir. Log di luar siklus permintaan, seperti perintah Artisan terpisah, tidak mewarisi ID tersebut.
+
 ## Pengujian
 
 PHPUnit menggunakan SQLite dalam memori. Unit test memeriksa aturan perubahan status. Feature test memeriksa request HTTP, database, hak akses, validasi, log, token dan seeder.

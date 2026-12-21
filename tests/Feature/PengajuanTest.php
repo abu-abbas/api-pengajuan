@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Pengajuan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -148,17 +150,41 @@ class PengajuanTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['sort', 'order', 'per_page', 'page', 'status']);
     }
 
-    public function test_error_log_contains_request_context_only(): void
+    public function test_request_id_is_shared_across_channels_and_isolated_between_requests(): void
     {
-        Log::spy();
+        $records = [];
+        Log::shareContext(['component' => 'pengajuan']);
+        Log::listen(function (MessageLogged $event) use (&$records) {
+            $records[$event->message] = $event->context;
+        });
+        Route::get('/api/log-test', function () {
+            Log::info('start');
+            Log::channel('single')->debug('detail');
+
+            return response()->noContent();
+        });
+
+        $success = $this->getJson('/api/log-test', ['X-Request-ID' => 'client-id'])->assertNoContent();
+        $id = $success->headers->get('X-Request-ID');
+        $this->assertNotEmpty($id);
+        $this->assertNotSame('client-id', $id);
+        $this->assertSame($id, $records['start']['request_id']);
+        $this->assertSame($id, $records['detail']['request_id']);
+
         $response = $this->postJson('/api/pengajuan', ['judul_kegiatan' => 'private'])
             ->assertUnprocessable()->assertJsonPath('error_code', 'VALIDATION_ERROR');
-        Log::shouldHaveReceived('log')->with('warning', 'api.error', \Mockery::on(
-            fn ($context) => $context['request_id'] === $response->json('request_id')
-                && $context['user_id'] === $this->owner->id
-                && $context['endpoint'] === 'api/pengajuan'
-                && $context['error_code'] === 'VALIDATION_ERROR'
-                && ! str_contains(json_encode($context), 'private')
-        ))->once();
+        $context = $records['api.error'];
+        $this->assertNotSame($id, $context['request_id']);
+        $this->assertSame($response->headers->get('X-Request-ID'), $context['request_id']);
+        $this->assertSame($response->json('request_id'), $context['request_id']);
+        $this->assertSame($this->owner->id, $context['user_id']);
+        $this->assertSame('api/pengajuan', $context['endpoint']);
+        $this->assertSame('VALIDATION_ERROR', $context['error_code']);
+        $this->assertStringNotContainsString('private', json_encode($context));
+
+        Log::info('outside');
+        $this->assertArrayNotHasKey('request_id', $records['outside']);
+        $this->assertSame('pengajuan', $records['outside']['component']);
+        $this->assertArrayNotHasKey('request_id', Log::sharedContext());
     }
 }

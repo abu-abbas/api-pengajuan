@@ -38,7 +38,6 @@ class ApiErrors
 
         $id = $request->attributes->get('request_id');
         Log::log($status >= 500 ? 'error' : 'warning', 'api.error', [
-            'request_id' => $id,
             'user_id' => $request->user()?->id,
             'endpoint' => $request->route()?->uri() ?? 'unmatched',
             'method' => $request->method(),

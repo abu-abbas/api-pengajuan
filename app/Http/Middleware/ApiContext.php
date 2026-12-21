@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,6 +17,7 @@ class ApiContext
         }
 
         $id = (string) Str::uuid();
+        Log::shareContext(['request_id' => $id]);
         $request->attributes->set('request_id', $id);
         $request->headers->set('Accept', 'application/json');
 
@@ -25,5 +27,18 @@ class ApiContext
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 
         return $response;
+    }
+
+    public function terminate(Request $request, Response $response): void
+    {
+        if (! $request->attributes->has('request_id')) {
+            return;
+        }
+
+        $context = Log::sharedContext();
+        unset($context['request_id']);
+        Log::withoutContext(['request_id']);
+        Log::flushSharedContext();
+        Log::shareContext($context);
     }
 }
