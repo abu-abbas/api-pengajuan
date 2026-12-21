@@ -2,12 +2,13 @@
   "info": {
     "_postman_id": "4f68031d-776f-42a5-b3fb-c3785ec9ec5b",
     "name": "API Pengajuan Ruang Rapat",
-    "description": "Pilih environment Pengajuan - Lokal. Jalankan satu iterasi secara berurutan pada server demo. Collection membuat satu pengajuan, menguji akses dan validasi, menyetujui, lalu menghapusnya secara logis. Token tiap akun disimpan terpisah dan dihapus saat logout. Batas login per menit adalah 5 per pasangan email dan IP, 10 per email, serta 60 per IP secara default.",
+    "description": "## Menjalankan pengujian\n\nPilih environment **Pengajuan - Lokal**. Pastikan `base_url` mengarah ke API demo dan berakhir dengan `/api`. Gunakan **Run collection** untuk satu iterasi sesuai urutan folder. Hasil normal mencakup 18 permintaan dan 32 pemeriksaan.\n\n## Token dan data\n\nLogin mengisi token Budi, Siti dan admin secara terpisah. Token Sanctum berlaku 120 menit. Runner membuat pengajuan untuk besok di Jakarta, memproses keputusan admin, menghapus pengajuan secara logis dan mencabut token saat logout.\n\n## Kuota dan penelusuran\n\nLogin dibatasi per menit sebanyak 5 permintaan per pasangan email dan IP, 10 per email lintas IP dan 60 per IP secara default. Server mengatur batas gabungan melalui `LOGIN_PER_IP`. Setelah login, kuota 60 permintaan per menit berlaku per ID pengguna.\n\nSaat menerima 429, tunggu sesuai header `Retry-After` dalam detik. Untuk melacak kesalahan, cocokkan `X-Request-ID` pada header respons dengan `request_id` pada body dan `context.request_id` pada log JSON. Atur `TRUSTED_PROXIES` di server jika menggunakan reverse proxy tepercaya.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
       "name": "01 · Login",
+      "description": "Login ketiga akun demo. Setiap akun memiliki token sendiri. Satu iterasi menggunakan tiga permintaan login dari IP yang sama.",
       "item": [
         {
           "name": "Login budi",
@@ -214,6 +215,7 @@
     },
     {
       "name": "02 · Pengajuan Budi",
+      "description": "Budi membuat draft, melihat detail, mengirim pengajuan dan memeriksa daftar. Gunakan ruangan yang tersedia dalam database demo.",
       "item": [
         {
           "name": "Budi • Buat draft",
@@ -484,6 +486,7 @@
     },
     {
       "name": "03 · Pengujian akses dan validasi",
+      "description": "Respons 401, 403 dan 422 sesuai dengan skenario penolakan. Skrip mencocokkan kode kesalahan dan ID permintaan pada body serta header.",
       "item": [
         {
           "name": "Tanpa token • Akses ditolak",
@@ -717,6 +720,7 @@
     },
     {
       "name": "04 · Keputusan admin dan soft delete",
+      "description": "Admin menyetujui pengajuan. Budi memeriksa hasilnya dan melakukan soft delete. Permintaan detail berikutnya harus menghasilkan 404.",
       "item": [
         {
           "name": "Admin • Setujui pengajuan",
@@ -935,6 +939,7 @@
     },
     {
       "name": "05 · Logout",
+      "description": "Setiap akun mencabut token aktifnya. Setelah respons 204, skrip membersihkan variabel token akun tersebut.",
       "item": [
         {
           "name": "Logout budi",
