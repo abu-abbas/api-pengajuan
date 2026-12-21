@@ -1,0 +1,1083 @@
+{
+  "info": {
+    "_postman_id": "4f68031d-776f-42a5-b3fb-c3785ec9ec5b",
+    "name": "API Pengajuan Ruang Rapat",
+    "description": "Pilih environment Pengajuan - Lokal. Jalankan satu iterasi secara berurutan pada server demo. Collection membuat satu pengajuan, menguji akses dan validasi, menyetujui, lalu menghapusnya secara logis. Token tiap akun disimpan terpisah dan dihapus saat logout. Batas login 5 kali per menit per IP.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 · Login",
+      "item": [
+        {
+          "name": "Login budi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email_budi}}\",\n  \"password\": \"{{password_budi}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"token_budi\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Simpan token budi\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.token_type).to.equal(\"Bearer\");",
+                  "        pm.expect(result.token).to.be.a(\"string\").and.not.empty;",
+                  "        pm.environment.set(\"token_budi\", result.token);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login siti",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email_siti}}\",\n  \"password\": \"{{password_siti}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"token_siti\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Simpan token siti\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.token_type).to.equal(\"Bearer\");",
+                  "        pm.expect(result.token).to.be.a(\"string\").and.not.empty;",
+                  "        pm.environment.set(\"token_siti\", result.token);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email_admin}}\",\n  \"password\": \"{{password_admin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"token_admin\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Simpan token admin\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.token_type).to.equal(\"Bearer\");",
+                  "        pm.expect(result.token).to.be.a(\"string\").and.not.empty;",
+                  "        pm.environment.set(\"token_admin\", result.token);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 · Pengajuan Budi",
+      "item": [
+        {
+          "name": "Budi • Buat draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ruangan_id\": \"{{ruangan_id}}\",\n  \"judul_kegiatan\": \"Rapat evaluasi Postman\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"jam_mulai\": \"09:00\",\n  \"jam_selesai\": \"10:00\",\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"pengajuan_id\", \"\");",
+                  "const besokJakarta = new Date(Date.now() + (24 + 7) * 3600000);",
+                  "pm.environment.set(\"tanggal\", besokJakarta.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    pm.test(\"Isi respons sesuai\", function () {",
+                  "        const data = pm.response.json().data;",
+                  "        pm.expect(data.status).to.equal(\"draft\");",
+                  "        pm.expect(data.id).to.be.a(\"number\").above(0);",
+                  "        pm.environment.set(\"pengajuan_id\", String(data.id));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Lihat detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Isi respons sesuai\", function () {",
+                  "        const data = pm.response.json().data;",
+                  "        pm.expect(String(data.id)).to.equal(pm.environment.get(\"pengajuan_id\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Kirim pengajuan",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ruangan_id\": \"{{ruangan_id}}\",\n  \"judul_kegiatan\": \"Rapat evaluasi Postman\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"jam_mulai\": \"09:00\",\n  \"jam_selesai\": \"10:00\",\n  \"status\": \"diajukan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Isi respons sesuai\", function () {",
+                  "        const data = pm.response.json().data;",
+                  "        pm.expect(data.status).to.equal(\"diajukan\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Daftar, filter dan urutkan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan?status=diajukan&sort=created_at&order=desc&page=1&per_page=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "diajukan"
+                },
+                {
+                  "key": "sort",
+                  "value": "created_at"
+                },
+                {
+                  "key": "order",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Isi respons sesuai\", function () {",
+                  "        const data = pm.response.json().data;",
+                  "        pm.expect(data).to.be.an(\"array\").and.not.empty;",
+                  "        pm.expect(data.every(item => item.status === \"diajukan\")).to.be.true;",
+                  "        pm.expect(data.length).to.be.at.most(10);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 · Pengujian akses dan validasi",
+      "item": [
+        {
+          "name": "Tanpa token • Akses ditolak",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "if (pm.response.code === 401) {",
+                  "    pm.test(\"Kode kesalahan dan ID permintaan sesuai\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.error_code).to.equal(\"UNAUTHENTICATED\");",
+                  "        pm.expect(result.request_id).to.be.a(\"string\").and.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siti • Akses pengajuan Budi ditolak",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "if (pm.response.code === 403) {",
+                  "    pm.test(\"Kode kesalahan dan ID permintaan sesuai\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.error_code).to.equal(\"FORBIDDEN\");",
+                  "        pm.expect(result.request_id).to.be.a(\"string\").and.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Jam selesai tidak valid",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ruangan_id\": \"{{ruangan_id}}\",\n  \"judul_kegiatan\": \"Rapat evaluasi Postman\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"jam_mulai\": \"09:00\",\n  \"jam_selesai\": \"08:30\",\n  \"status\": \"diajukan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "if (pm.response.code === 422) {",
+                  "    pm.test(\"Kode kesalahan dan ID permintaan sesuai\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.error_code).to.equal(\"VALIDATION_ERROR\");",
+                  "        pm.expect(result.request_id).to.be.a(\"string\").and.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "        pm.expect(result.errors).to.have.property(\"jam_selesai\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Persetujuan sendiri ditolak",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ruangan_id\": \"{{ruangan_id}}\",\n  \"judul_kegiatan\": \"Rapat evaluasi Postman\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"jam_mulai\": \"09:00\",\n  \"jam_selesai\": \"10:00\",\n  \"status\": \"disetujui\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "if (pm.response.code === 422) {",
+                  "    pm.test(\"Kode kesalahan dan ID permintaan sesuai\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.error_code).to.equal(\"VALIDATION_ERROR\");",
+                  "        pm.expect(result.request_id).to.be.a(\"string\").and.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "        pm.expect(result.errors).to.have.property(\"status\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 · Keputusan admin dan soft delete",
+      "item": [
+        {
+          "name": "Admin • Setujui pengajuan",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ruangan_id\": \"{{ruangan_id}}\",\n  \"judul_kegiatan\": \"Rapat evaluasi Postman\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"jam_mulai\": \"09:00\",\n  \"jam_selesai\": \"10:00\",\n  \"status\": \"disetujui\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Isi respons sesuai\", function () {",
+                  "        const data = pm.response.json().data;",
+                  "        pm.expect(data.status).to.equal(\"disetujui\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Periksa keputusan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Isi respons sesuai\", function () {",
+                  "        const data = pm.response.json().data;",
+                  "        pm.expect(data.status).to.equal(\"disetujui\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Hapus pengajuan uji",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Pastikan data sudah terhapus",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "if (pm.response.code === 404) {",
+                  "    pm.test(\"Kode kesalahan dan ID permintaan sesuai\", function () {",
+                  "        const result = pm.response.json();",
+                  "        pm.expect(result.error_code).to.equal(\"NOT_FOUND\");",
+                  "        pm.expect(result.request_id).to.be.a(\"string\").and.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "    });",
+                  "    pm.environment.set(\"pengajuan_id\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 · Logout",
+      "item": [
+        {
+          "name": "Logout budi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "    pm.environment.set(\"token_budi\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout siti",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "    pm.environment.set(\"token_siti\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "    pm.environment.set(\"token_admin\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
