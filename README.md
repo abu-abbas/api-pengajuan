@@ -5,6 +5,8 @@ REST API ini menggunakan Laravel 13, Sanctum dan SQLite. Pengguna mengelola peng
 - [Instalasi lokal](#instalasi-lokal)
 - [Akun dan ruangan demo](#akun-dan-ruangan-demo)
 - [Arsitektur](#arsitektur)
+  - [Diagram pola arsitektur](#diagram-pola-arsitektur)
+  - [Struktur direktori](#struktur-direktori)
 - [Kontrak API](#kontrak-api)
 - [Postman](#postman)
 - [Contoh curl](#contoh-curl)
@@ -48,6 +50,42 @@ Basis data baru berisi Ruang A (ID 1, kapasitas 12) dan Ruang B (ID 2, kapasitas
 
 ## Arsitektur
 
+### Diagram pola arsitektur
+
+Aplikasi memakai **arsitektur berlapis (Layered Architecture)** dengan **Slim Controller** dan **Service Layer**. Laravel menyuntikkan service melalui konstruktor controller. Controller menangani HTTP, service menjalankan aturan bisnis, dan model Eloquent mengakses SQLite.
+
+Diagram menunjukkan jalur pemanggilan utama. Garis putus-putus menandai pemeriksaan akses, penyusunan respons dan penanganan kesalahan.
+
+```mermaid
+flowchart TD
+    client["Klien API"] --> context["ApiContext · ID permintaan"]
+    context --> routes["routes/api.php"]
+    routes -->|Login| login["Kuota login dan LoginRequest"]
+    routes -->|Rute terproteksi| auth["Sanctum dan kuota pengguna"]
+    login --> ac["AuthController"]
+    auth -->|Logout| ac
+    auth -->|Pengajuan| input["Binding model dan validasi sesuai rute"]
+    input --> pc["PengajuanController"]
+    input -.->|PUT| policy["PengajuanPolicy"]
+    pc -.->|Detail dan hapus| policy
+    pc -.->|Daftar, detail, buat, ubah| resource["PengajuanResource"]
+    ac --> tokens["AuthService"]
+    pc -->|Daftar, buat, ubah, hapus| service["PengajuanService"]
+    tokens --> users["User dan token Sanctum"]
+    service --> model["Pengajuan"]
+    users --> db[("SQLite")]
+    model --> db
+    context -.->|Exception selama permintaan| errors["Handler global · ApiErrors"]
+    errors -.-> failure["JSON kesalahan dan log"]
+```
+
+- **Daftar** — `IndexPengajuanRequest` memvalidasi filter. Service menerapkan `visibleTo` sebelum pagination. Resource menyusun koleksi JSON.
+- **Detail** — Laravel mengambil model melalui route model binding. Controller memeriksa izin `view` dan mengirim model langsung ke resource.
+- **Perubahan** — `PengajuanRequest` memeriksa izin `update` sebelum validasi. Service membaca ulang status di dalam transaksi dan memeriksa aturan `PengajuanStatus`.
+- **Penghapusan** — Controller memeriksa izin `delete`. Service menjalankan soft delete. Controller mengembalikan HTTP 204.
+
+### Tanggung jawab komponen
+
 | Komponen | Tanggung jawab |
 |---|---|
 | [Routes](routes/api.php) | Menentukan endpoint, autentikasi Sanctum dan pembatasan permintaan. |
@@ -62,6 +100,85 @@ Basis data baru berisi Ruang A (ID 1, kapasitas 12) dan Ruang B (ID 2, kapasitas
 | [ApiErrors](app/Exceptions/ApiErrors.php) | Menghasilkan respons kesalahan JSON dan log terstruktur. |
 
 Proyek memakai tabel `pengajuans` sesuai Tugas 1. Foreign key menghubungkan setiap pengajuan dengan `users` dan `ruangans`. Saat perubahan berlangsung, transaksi SQLite `IMMEDIATE` mengambil kunci tulis sebelum service membaca ulang status.
+
+### Struktur direktori
+
+Pohon berikut menampilkan berkas utama yang digunakan untuk menjalankan, memeriksa dan menguji API.
+
+```text
+api-pengajuan/
+├── app/
+│   ├── Enums/
+│   │   └── PengajuanStatus.php
+│   ├── Exceptions/
+│   │   └── ApiErrors.php
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── AuthController.php
+│   │   │   ├── Controller.php
+│   │   │   └── PengajuanController.php
+│   │   ├── Middleware/
+│   │   │   └── ApiContext.php
+│   │   ├── Requests/
+│   │   │   ├── IndexPengajuanRequest.php
+│   │   │   ├── LoginRequest.php
+│   │   │   └── PengajuanRequest.php
+│   │   └── Resources/
+│   │       └── PengajuanResource.php
+│   ├── Models/
+│   │   ├── Pengajuan.php
+│   │   └── User.php
+│   ├── Policies/
+│   │   └── PengajuanPolicy.php
+│   ├── Providers/
+│   │   └── AppServiceProvider.php
+│   └── Services/
+│       ├── AuthService.php
+│       └── PengajuanService.php
+├── bootstrap/
+│   ├── app.php
+│   └── providers.php
+├── config/
+│   ├── auth.php
+│   ├── database.php
+│   ├── logging.php
+│   ├── sanctum.php
+│   └── trustedproxy.php
+├── database/
+│   ├── factories/
+│   │   └── UserFactory.php
+│   ├── migrations/
+│   └── seeders/
+│       ├── DatabaseSeeder.php
+│       └── UserSeeder.php
+├── docs/
+│   └── hasil-curl.png
+├── postman/
+│   ├── Lokal.postman_environment.json
+│   └── Pengajuan.postman_collection.json
+├── public/
+│   └── index.php
+├── routes/
+│   └── api.php
+├── storage/
+│   └── logs/
+├── tests/
+│   ├── Feature/
+│   │   ├── AuthTest.php
+│   │   └── PengajuanTest.php
+│   ├── Unit/
+│   │   └── PengajuanStatusTest.php
+│   └── TestCase.php
+├── .env.example
+├── artisan
+├── composer.json
+├── composer.lock
+├── jawaban_analisis.md
+├── phpunit.xml
+└── README.md
+```
+
+Saat instalasi, Composer mengisi `vendor/`. Konfigurasi lokal berada di `.env`. Secara default, aplikasi memakai `database/database.sqlite` dan menulis log ke `storage/logs/laravel.log`. Git mengabaikan berkas lokal tersebut.
 
 ## Kontrak API
 
