@@ -4,6 +4,8 @@ use App\Models\User;
 
 return [
 
+    'login_per_ip' => max(1, (int) env('LOGIN_PER_IP', 60)),
+
     'defaults' => [
         'guard' => env('AUTH_GUARD', 'web'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),

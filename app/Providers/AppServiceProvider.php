@@ -15,11 +15,14 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading($this->app->environment('local', 'testing'));
 
         RateLimiter::for('login', function (Request $request) {
+            $ip = $request->ip();
             $email = $request->post('email');
-            $limits = [Limit::perMinute(5)->by('ip:'.$request->ip())];
+            $limits = [Limit::perMinute(config('auth.login_per_ip'))->by('ip:'.$ip)];
 
-            if (is_string($email)) {
-                $limits[] = Limit::perMinute(10)->by('account:'.hash('sha256', strtolower($email)));
+            if (is_string($email) && $email !== '') {
+                $account = hash('sha256', mb_strtolower(trim($email)));
+                $limits[] = Limit::perMinute(5)->by('account-ip:'.$account.':'.$ip);
+                $limits[] = Limit::perMinute(10)->by('account:'.$account);
             }
 
             return $limits;

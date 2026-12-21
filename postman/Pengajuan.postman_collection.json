@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4f68031d-776f-42a5-b3fb-c3785ec9ec5b",
     "name": "API Pengajuan Ruang Rapat",
-    "description": "Pilih environment Pengajuan - Lokal. Jalankan satu iterasi secara berurutan pada server demo. Collection membuat satu pengajuan, menguji akses dan validasi, menyetujui, lalu menghapusnya secara logis. Token tiap akun disimpan terpisah dan dihapus saat logout. Batas login 5 kali per menit per IP.",
+    "description": "Pilih environment Pengajuan - Lokal. Jalankan satu iterasi secara berurutan pada server demo. Collection membuat satu pengajuan, menguji akses dan validasi, menyetujui, lalu menghapusnya secara logis. Token tiap akun disimpan terpisah dan dihapus saat logout. Batas login per menit adalah 5 per pasangan email dan IP, 10 per email, serta 60 per IP secara default.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

@@ -109,7 +109,7 @@ Sistem mencatat pengajuan. Pemeriksaan bentrok jadwal antarpermintaan belum term
 
 Runner menyimpan token Budi, Siti dan admin secara terpisah. Saat membuat draft, skrip memilih tanggal besok di Jakarta dan menyimpan ID pengajuan baru. Pada akhir pengujian, runner melakukan soft delete pada pengajuan uji dan mencabut ketiga token.
 
-Hasil yang diharapkan adalah 18 permintaan dan 32 pemeriksaan lulus. Respons 401, 403, 422 dan 404 pada skenario penolakan adalah bagian dari pengujian. Jika menerima 429, tunggu sesuai header `Retry-After`. Satu iterasi menggunakan tiga dari lima kesempatan login per IP per menit.
+Hasil yang diharapkan adalah 18 permintaan dan 32 pemeriksaan lulus. Respons 401, 403, 422 dan 404 pada skenario penolakan adalah bagian dari pengujian. Jika menerima 429, tunggu sesuai header `Retry-After`. Satu iterasi mengirim satu permintaan login untuk setiap akun demo.
 
 Untuk mencoba secara manual, kirim **Login budi** lalu **Budi • Buat draft**. Lanjutkan dengan **Budi • Lihat detail** dan **Budi • Kirim pengajuan**. Jalankan **Logout budi** setelah selesai. Simpan token hanya di lingkungan lokal.
 
@@ -140,6 +140,27 @@ api -i -X DELETE "$BASE/pengajuan/$ID"
 api -i -X POST "$BASE/logout"
 unset TOKEN
 ```
+
+## Batas login dan proxy
+
+Setiap permintaan ke `POST /api/login` memakai kuota berikut. Sistem menghitung login berhasil dan gagal. Jika salah satu batas tercapai, permintaan berikutnya menerima HTTP 429 dan header `Retry-After`.
+
+| Cakupan | Batas per menit |
+|---|---:|
+| Satu pasangan email dan IP | 5 |
+| Satu email dari semua IP | 10 |
+| Semua permintaan dari satu IP | 60 secara default, diatur melalui `LOGIN_PER_IP` |
+
+Budi dan Siti dapat memakai IP publik yang sama. Saat Budi mencapai batas lima percobaan, Siti masih dapat login selama kuota emailnya dan kuota gabungan IP tersedia. NAT atau forward proxy kantor dapat menyembunyikan IP masing-masing perangkat. Sesuaikan `LOGIN_PER_IP` dengan jumlah pengguna dan kapasitas server.
+
+Biarkan `TRUSTED_PROXIES` kosong untuk koneksi langsung. Jika ada reverse proxy yang dikelola sendiri, masukkan alamat IP proxy yang terhubung ke aplikasi. Untuk beberapa proxy berantai, cantumkan semua alamat proxy tepercaya yang dilalui. Contoh konfigurasi di `.env` menggunakan dua proxy.
+
+```dotenv
+TRUSTED_PROXIES=192.0.2.10,192.0.2.11
+LOGIN_PER_IP=60
+```
+
+Ganti IP contoh dengan alamat IPv4 atau IPv6 individual. Pastikan proxy terluar menimpa `X-Forwarded-For` dengan IP koneksi klien. Proxy berikutnya menambahkan IP pengirim ke rantai tersebut. Laravel hanya memakai header ini jika koneksi langsung berasal dari proxy tepercaya. Alamat NAT pengguna tidak perlu didaftarkan. Setelah mengubah konfigurasi, jalankan `php artisan config:clear` di lokal atau bangun ulang cache dengan `php artisan config:cache` di produksi.
 
 ## Penelusuran log
 
@@ -174,7 +195,7 @@ Kontrol aplikasi mengacu pada [OWASP API Security Top 10 2023](https://owasp.org
 | API1 dan API5, akses objek dan fungsi | Policy memeriksa pemilik. Scope membatasi daftar. Service memeriksa peran sebelum keputusan. |
 | API2, autentikasi | Laravel menyimpan hash kata sandi. Sanctum membatasi umur token hingga 120 menit. Logout mencabut token yang dipakai. |
 | API3, akses properti | Server menentukan pemilik. Input `user_id` dan `is_admin` ditolak. Resource membatasi kolom keluaran. |
-| API4 dan API6, penggunaan sumber daya | Login dibatasi 5 kali per menit per IP dan 10 kali per menit per email. Endpoint terproteksi dibatasi 60 kali per menit per pengguna. |
+| API4 dan API6, penggunaan sumber daya | Login memakai [batas berlapis](#batas-login-dan-proxy). Endpoint terproteksi dibatasi 60 kali per menit per pengguna. |
 | API8, konfigurasi | Debug nonaktif, CORS lintas origin dinonaktifkan, respons API memakai `no-store` dan `nosniff`. |
 | API9, inventaris | Periksa endpoint dengan `php artisan route:list --path=api`. |
 

@@ -58,17 +58,56 @@ class AuthTest extends TestCase
         $this->getJson('/api/pengajuan')->assertUnauthorized();
     }
 
-    public function test_invalid_credentials_have_generic_errors_and_rate_limit(): void
+    public function test_one_account_reaching_the_limit_does_not_block_others_on_the_same_ip(): void
     {
         User::factory()->create(['email' => 'budi@example.org']);
+        User::factory()->create(['email' => 'siti@example.org']);
+        $credentials = ['email' => 'budi@example.org', 'password' => 'invalid'];
+        $this->postJson('/api/login', ['email' => 'unknown@example.org', 'password' => 'invalid'])
+            ->assertUnauthorized()->assertJsonPath('error_code', 'UNAUTHENTICATED');
         for ($i = 0; $i < 5; $i++) {
-            $this->postJson('/api/login', [
-                'email' => $i === 0 ? 'budi@example.org' : 'unknown@example.org',
-                'password' => 'invalid',
-            ])->assertUnauthorized()->assertJsonPath('error_code', 'UNAUTHENTICATED');
+            $this->postJson('/api/login', $credentials)
+                ->assertUnauthorized()->assertJsonPath('error_code', 'UNAUTHENTICATED');
         }
-        $this->postJson('/api/login')->assertStatus(429)->assertHeader('Retry-After');
+        $this->postJson('/api/login', $credentials)->assertStatus(429)->assertHeader('Retry-After');
         $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->postJson('/api/login', ['email' => 'siti@example.org', 'password' => 'password'])
+            ->assertOk()->assertJsonStructure(['token']);
+    }
+
+    public function test_only_trusted_proxies_can_forward_client_ips(): void
+    {
+        config(['trustedproxy.proxies' => ['192.0.2.10'], 'auth.login_per_ip' => 1]);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10']);
+        $first = ['X-Forwarded-For' => '198.51.100.1'];
+        $second = ['X-Forwarded-For' => '198.51.100.2'];
+
+        $this->postJson('/api/login', [], $first)->assertUnprocessable();
+        $this->postJson('/api/login', [], $second)->assertUnprocessable();
+        $this->postJson('/api/login', [], $first)->assertStatus(429);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.20']);
+        $this->postJson('/api/login', [], $first)->assertUnprocessable();
+        $this->postJson('/api/login', [], $second)->assertStatus(429);
+    }
+
+    public function test_account_limit_is_shared_across_client_ips(): void
+    {
+        for ($i = 1; $i <= 10; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "192.0.2.$i"])
+                ->postJson('/api/login', ['email' => 'budi@example.org'])->assertUnprocessable();
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.11'])
+            ->postJson('/api/login', ['email' => 'BUDI@example.org'])->assertStatus(429);
+    }
+
+    public function test_shared_ip_still_has_an_aggregate_limit_across_accounts(): void
+    {
+        config(['auth.login_per_ip' => 2]);
+        $this->postJson('/api/login', ['email' => 'budi@example.org'])->assertUnprocessable();
+        $this->postJson('/api/login', ['email' => 'siti@example.org'])->assertUnprocessable();
+        $this->postJson('/api/login', ['email' => 'admin@example.org'])->assertStatus(429);
     }
 
     public function test_api_requires_token_and_returns_json_without_accept_header(): void
