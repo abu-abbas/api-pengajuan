@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4f68031d-776f-42a5-b3fb-c3785ec9ec5b",
     "name": "API Pengajuan Ruang Rapat",
-    "description": "## Menjalankan pengujian\n\nPilih environment **Pengajuan - Lokal**. Pastikan `base_url` mengarah ke server demo dan diakhiri dengan `/api`. Pilih **Run collection**, lalu jalankan satu iterasi sesuai urutan folder. Jika semua skenario berjalan sesuai rencana, Anda akan melihat 18 permintaan dan 32 pemeriksaan yang lulus.\n\n## Token dan data\n\nSetiap akun memakai token Sanctum sendiri yang berlaku selama 120 menit. Runner menyimpan token Budi, Siti, dan admin secara terpisah. Budi mengajukan peminjaman untuk besok menurut waktu Jakarta. Setelah admin menyetujui pengajuan, Budi memeriksa hasilnya dan menghapus pengajuan dengan soft delete. Saat logout, server mencabut token masing-masing akun.\n\n## Kuota dan penelusuran\n\nDalam satu menit, Anda bisa mencoba login hingga 5 kali dengan pasangan email dan IP yang sama. Batas untuk satu email dari semua IP adalah 10 kali. Semua akun dari satu IP berbagi kuota yang secara bawaan berjumlah 60 permintaan per menit. Untuk mengubah kuota bersama, atur `LOGIN_PER_IP` di server. Setelah login, setiap ID pengguna mendapat kuota terpisah sebanyak 60 permintaan per menit.\n\nJika menerima 429, lihat `Retry-After` untuk mengetahui berapa detik Anda perlu menunggu. Untuk menelusuri kesalahan, cocokkan `X-Request-ID` di header respons dengan `request_id` di body dan `context.request_id` di log JSON. Jika API berada di belakang reverse proxy tepercaya, daftarkan IP proxy di `TRUSTED_PROXIES` pada server.\n\n## Data demo lintas tahun\n\nPada database demo baru, admin bisa melihat 3.600 pengajuan selama tiga tahun. Budi dan Siti masing-masing bisa melihat 1.800 pengajuan.\n\nSebelum membuat pengajuan tambahan, gunakan token admin untuk mengirim `GET {{base_url}}/pengajuan?sort=tanggal&order=asc&per_page=100&page=12`. Bandingkan baris terakhir halaman 12 dengan baris pertama halaman 13. Tanggal kegiatan berganti dari 31 Desember ke 1 Januari. Ulangi pada halaman 24 dan 25 untuk melihat pergantian tahun berikutnya.\n\nUntuk menghitung query dan memeriksa indeks SQLite, jalankan `php artisan test --filter=DemoPengajuanTest` dari direktori proyek.",
+    "description": "## Menjalankan pengujian\n\nPilih environment **Pengajuan - Lokal**. Pastikan `base_url` mengarah ke server demo dan diakhiri dengan `/api`. Pilih **Run collection**, lalu jalankan satu iterasi sesuai urutan folder. Jika semua skenario berjalan sesuai rencana, Anda akan melihat 19 permintaan dan 34 pemeriksaan yang lulus.\n\n## Token dan data\n\nSetiap akun memakai token Sanctum sendiri yang berlaku selama 120 menit. Runner menyimpan token Budi, Siti, dan admin secara terpisah. Budi mengajukan peminjaman untuk besok menurut waktu Jakarta. Setelah admin menyetujui pengajuan, Budi memeriksa hasilnya dan menghapus pengajuan dengan soft delete. Saat logout, server mencabut token masing-masing akun.\n\n## Kuota dan penelusuran\n\nDalam satu menit, Anda bisa mencoba login hingga 5 kali dengan pasangan email dan IP yang sama. Batas untuk satu email dari semua IP adalah 10 kali. Semua akun dari satu IP berbagi kuota yang secara bawaan berjumlah 60 permintaan per menit. Untuk mengubah kuota bersama, atur `LOGIN_PER_IP` di server. Setelah login, setiap ID pengguna mendapat kuota terpisah sebanyak 60 permintaan per menit.\n\nJika menerima 429, lihat `Retry-After` untuk mengetahui berapa detik Anda perlu menunggu. Untuk menelusuri kesalahan, cocokkan `X-Request-ID` di header respons dengan `request_id` di body dan `context.request_id` di log JSON. Jika API berada di belakang reverse proxy tepercaya, daftarkan IP proxy di `TRUSTED_PROXIES` pada server.\n\n## Data demo lintas tahun\n\nPada database demo baru, admin bisa melihat 3.600 pengajuan selama tiga tahun. Budi dan Siti masing-masing bisa melihat 1.800 pengajuan.\n\nSebelum membuat pengajuan tambahan, gunakan token admin untuk mengirim `GET {{base_url}}/pengajuan?sort=tanggal&order=asc&per_page=100&page=12`. Bandingkan baris terakhir halaman 12 dengan baris pertama halaman 13. Tanggal kegiatan berganti dari 31 Desember ke 1 Januari. Ulangi pada halaman 24 dan 25 untuk melihat pergantian tahun berikutnya.\n\nUntuk menghitung query dan memeriksa indeks SQLite, jalankan `php artisan test --filter=DemoPengajuanTest` dari direktori proyek.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -486,7 +486,7 @@
     },
     {
       "name": "03 · Pengujian akses dan validasi",
-      "description": "API harus mengembalikan 401 jika token tidak ada, 403 saat Siti membuka pengajuan Budi, dan 422 jika jam selesai atau perubahan status tidak valid. Skrip memeriksa kode kesalahan dan mencocokkan ID permintaan di body dengan ID di header respons.",
+      "description": "API harus mengembalikan 401 jika token tidak ada, 403 saat Siti membuka pengajuan Budi, dan 422 jika jumlah data per halaman, jam selesai, atau perubahan status tidak valid. Skrip memeriksa kode kesalahan dan mencocokkan ID permintaan di body dengan ID di header respons.",
       "item": [
         {
           "name": "Tanpa token • Akses ditolak",
@@ -579,6 +579,62 @@
                   "        pm.expect(result.request_id).to.be.a(\"string\").and.equal(pm.response.headers.get(\"X-Request-ID\"));",
                   "    });",
                   "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budi • Batas data per halaman",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pengajuan?per_page=101",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "101"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_budi}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Batas per halaman dalam bahasa Indonesia dan ID permintaan sesuai\", function () {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.error_code).to.equal(\"VALIDATION_ERROR\");",
+                  "    pm.expect(result.request_id).to.be.a(\"string\").and.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "    pm.expect(result.errors.per_page).to.eql([\"Jumlah data per halaman harus antara 1 dan 100.\"]);",
+                  "});"
                 ]
               }
             }

@@ -24,16 +24,16 @@ Pada PUT, kode 403 berarti pengguna tidak memiliki izin untuk mengubah pengajuan
 {
   "message": "Validasi gagal.",
   "error_code": "VALIDATION_ERROR",
-  "request_id": "853190e0-3ea8-430a-8f70-eca47ad89c04",
+  "request_id": "a594df5a-03b1-454c-83ba-8e0d5f47a092",
   "errors": {
     "jam_selesai": [
-      "The jam selesai field must be a date after jam mulai."
+      "Jam selesai harus setelah jam mulai."
     ]
   }
 }
 ```
 
-API menampilkan pesan umum dalam bahasa Indonesia. Bahasa pesan per kolom mengikuti pengaturan Laravel. Agar client bisa menentukan tindakan tanpa bergantung pada bahasa pesan, gunakan `error_code` dan nama kolom di `errors`.
+Dengan [pengaturan bahasa bawaan](README.md#bahasa-pesan-validasi), API menampilkan pesan umum dan pesan per kolom dalam bahasa Indonesia. Nama kolom pada respons tetap sama dengan nama kolom yang dikirim. Agar client bisa menentukan tindakan tanpa bergantung pada bahasa pesan, gunakan `error_code` dan nama kolom di `errors`.
 
 | HTTP | Kode | Tindakan client |
 |---|---|---|

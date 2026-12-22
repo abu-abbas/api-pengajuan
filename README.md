@@ -204,6 +204,10 @@ api-pengajuan/
 │       └── UserSeeder.php
 ├── docs/
 │   └── hasil-curl.png
+├── lang/
+│   └── id/
+│       ├── pagination.php
+│       └── validation.php
 ├── postman/
 │   ├── Lokal.postman_environment.json
 │   └── Pengajuan.postman_collection.json
@@ -217,7 +221,8 @@ api-pengajuan/
 │   ├── Feature/
 │   │   ├── AuthTest.php
 │   │   ├── DemoPengajuanTest.php
-│   │   └── PengajuanTest.php
+│   │   ├── PengajuanTest.php
+│   │   └── ValidationLocaleTest.php
 │   ├── Unit/
 │   │   └── PengajuanStatusTest.php
 │   └── TestCase.php
@@ -260,6 +265,22 @@ Server menetapkan pengguna yang login sebagai pemilik pengajuan baru. Jika Anda 
 | `jam_mulai`, `jam_selesai` | Format HH:mm. Jam selesai harus setelah jam mulai pada hari yang sama. |
 | `status` (opsional) | Jika kolom ini tidak dikirim, POST menetapkan `draft` dan PUT mempertahankan status sebelumnya. |
 
+### Bahasa pesan validasi
+
+Instalasi baru memakai bahasa Indonesia untuk pesan validasi dan tautan halaman. Jika Anda sudah punya berkas `.env` dari versi sebelumnya, sesuaikan tiga nilai ini.
+
+```dotenv
+APP_LOCALE=id
+APP_FALLBACK_LOCALE=id
+APP_FAKER_LOCALE=id_ID
+```
+
+Setelah mengubah `.env` di komputer lokal, jalankan `php artisan config:clear` dan mulai ulang server. `APP_FAKER_LOCALE` hanya mengatur data contoh yang dibuat Faker.
+
+Untuk mencoba di Postman, jalankan **Login budi**, lalu **Budi • Batas data per halaman**. Permintaan `GET /api/pengajuan?per_page=101` menghasilkan HTTP 422. Pesan di `errors.per_page` berbunyi “Jumlah data per halaman harus antara 1 dan 100.”
+
+Laravel mengambil [pesan validasi dan nama kolom](lang/id/validation.php) serta [label halaman](lang/id/pagination.php) dari folder `lang/id`. Saat menambahkan aturan validasi, sertakan terjemahannya di sana. Jika terjemahan tidak tersedia, Laravel bisa menampilkan kunci seperti `validation.required`.
+
 ### Aturan status
 
 1. Buat pengajuan dengan status `draft` atau `diajukan`.
@@ -288,7 +309,7 @@ API belum memeriksa apakah jadwal peminjaman bentrok dengan pengajuan lain.
 
 Runner melakukan login sekali untuk setiap akun demo dan menyimpan token Budi, Siti, dan admin secara terpisah. Saat Budi membuat draft, skrip memilih tanggal besok menurut waktu Jakarta dan menyimpan ID pengajuan. Di akhir pengujian, runner menghapus pengajuan uji dengan soft delete dan mencabut ketiga token.
 
-Satu iterasi mencakup **18 permintaan dan 32 pemeriksaan**. Beberapa skenario menguji cara API menolak permintaan. Untuk skenario ini, respons 401, 403, 422, atau 404 memang diharapkan. Jika menerima 429, tunggu sesuai jumlah detik di header `Retry-After`.
+Satu iterasi mencakup **19 permintaan dan 34 pemeriksaan**. Beberapa skenario menguji cara API menolak permintaan. Untuk skenario ini, respons 401, 403, 422, atau 404 memang diharapkan. Jika menerima 429, tunggu sesuai jumlah detik di header `Retry-After`.
 
 | Variabel environment | Penggunaan |
 |---|---|
@@ -382,8 +403,8 @@ Pengujian lokal memakai Laravel 13.48.0 dan SQLite. PHPUnit menjalankan tes di d
 | Pemeriksaan | Hasil | Cakupan |
 |---|---|---|
 | [Unit](tests/Unit) | 9 tes, 9 assertion lulus | Perubahan status dan keputusan admin |
-| [Feature](tests/Feature) | 27 tes, 249 assertion lulus | CRUD, token, hak akses, validasi, proxy, kuota, ID log, indeks, query dan data lintas tahun |
-| Postman melalui Newman | 18 permintaan, 32 pemeriksaan lulus | Alur tiga pengguna dan respons penolakan |
+| [Feature](tests/Feature) | 32 tes, 281 assertion lulus | CRUD, token, hak akses, validasi, terjemahan, proxy, kuota, ID log, indeks, query dan data lintas tahun |
+| Postman melalui Newman | 19 permintaan, 34 pemeriksaan lulus | Alur tiga pengguna dan respons penolakan |
 | curl | 21 permintaan sesuai harapan | Hak akses, keputusan, logout, IP bersama dan kecocokan ID log |
 
 Dalam uji regresi, delapan kesalahan disimulasikan satu per satu pada salinan kode terpisah. Setiap kesalahan membuat tes terkait gagal.
