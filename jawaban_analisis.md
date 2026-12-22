@@ -4,21 +4,21 @@
 
 ### Urutan pemeriksaan
 
-1. [ApiContext](app/Http/Middleware/ApiContext.php) membuat UUID untuk setiap permintaan `/api/*`. Server menggunakan ID baru meskipun klien mengirim `X-Request-ID`.
-2. Laravel menentukan IP klien berdasarkan alamat koneksi dan daftar reverse proxy tepercaya. Pembatas login memeriksa kuota sebelum validasi. Pada endpoint terproteksi, Sanctum memeriksa token sebelum pembatas per pengguna.
-3. [FormRequest](app/Http/Requests) membaca body untuk login, POST dan PUT. Daftar pengajuan membaca query string. Pada PUT, policy memeriksa akses ke pengajuan sebelum memvalidasi kolom.
-4. Controller meneruskan data hasil `validated()` ke service. Server menentukan pemilik pengajuan dari identitas pengguna. API menolak kolom `user_id` dan `is_admin` dari klien.
-5. Saat PUT, [PengajuanService](app/Services/PengajuanService.php) membuka transaksi SQLite `IMMEDIATE` dan membaca ulang status setelah memperoleh kunci tulis. Jika perubahan status melanggar aturan, service melempar `ValidationException` dan transaksi dibatalkan.
+1. [ApiContext](app/Http/Middleware/ApiContext.php) membuat UUID baru untuk setiap permintaan `/api/*`, meskipun klien sudah mengirim `X-Request-ID`.
+2. Laravel menentukan IP klien dari alamat koneksi dan daftar reverse proxy tepercaya. Untuk login, Laravel memeriksa kuota sebelum memvalidasi data. Pada endpoint yang memerlukan autentikasi, Sanctum memeriksa token lebih dulu agar Laravel bisa menghitung kuota per pengguna.
+3. [FormRequest](app/Http/Requests) membaca data login serta pengajuan POST dan PUT dari body. Untuk daftar pengajuan, parameter berasal dari query string. Pada PUT, policy memeriksa izin pengguna sebelum Laravel memvalidasi kolom.
+4. Controller meneruskan hasil `validated()` ke service. Saat membuat pengajuan, service menetapkan pengguna yang login sebagai pemilik. API menolak kolom `user_id` dan `is_admin` dari klien.
+5. Saat menerima PUT, [PengajuanService](app/Services/PengajuanService.php) membuka transaksi SQLite `IMMEDIATE`. Setelah mendapat kunci tulis, service membaca ulang status pengajuan. Jika perubahan status melanggar aturan, service melempar `ValidationException` dan Laravel membatalkan transaksi.
 
-Contoh perbedaan antara 403 dan 422
+Pada PUT, kode 403 berarti pengguna tidak punya izin untuk mengubah pengajuan itu. Kode 422 berarti pengguna punya izin, tetapi data atau perubahan statusnya tidak valid.
 
-- Siti mencoba mengubah pengajuan Budi. [Policy](app/Policies/PengajuanPolicy.php) menolak akses dengan 403.
-- Budi mencoba menyetujui pengajuannya sendiri. Budi dapat membuka pengajuan itu, tetapi [aturan status](app/Enums/PengajuanStatus.php) menolak keputusan tersebut dengan 422.
-- Admin menyetujui pengajuan berstatus `diajukan` dengan data lengkap dan valid. API mengembalikan 200. Perubahan berikutnya terhadap pengajuan final menghasilkan 422.
+- Siti mencoba mengubah pengajuan Budi. [Policy](app/Policies/PengajuanPolicy.php) menolak akses Siti dengan 403.
+- Budi bisa mengubah pengajuannya sendiri. Namun, saat ia mencoba menyetujuinya, [aturan status](app/Enums/PengajuanStatus.php) menolak perubahan itu dengan 422.
+- Admin menyetujui pengajuan berstatus `diajukan` dan mengirim data lengkap yang valid. API mengembalikan 200. Jika admin mencoba mengubahnya lagi, API mengembalikan 422 karena keputusan sudah final.
 
 ### Respons kesalahan
 
-[Handler global](bootstrap/app.php) meneruskan exception API ke [ApiErrors](app/Exceptions/ApiErrors.php). Respons berikut berasal dari pengujian PUT dengan jam mulai 09:00 dan jam selesai 08:00.
+[Handler global](bootstrap/app.php) meneruskan exception API ke [ApiErrors](app/Exceptions/ApiErrors.php). Dalam pengujian PUT ini, jam selesai (08:00) mendahului jam mulai (09:00). API menandai kolom yang perlu diperbaiki.
 
 ```json
 {
@@ -33,36 +33,36 @@ Contoh perbedaan antara 403 dan 422
 }
 ```
 
-Pesan umum menggunakan bahasa Indonesia. Pesan validasi per kolom mengikuti bahasa Laravel. Klien dapat menggunakan `error_code` dan nama kolom di `errors` untuk menentukan tindakan.
+API menampilkan pesan umum dalam bahasa Indonesia. Bahasa pesan per kolom mengikuti pengaturan Laravel. Agar klien bisa menentukan tindakan tanpa bergantung pada bahasa pesan, gunakan `error_code` dan nama kolom di `errors`.
 
 | HTTP | Kode | Tindakan klien |
 |---|---|---|
 | 401 | UNAUTHENTICATED | Periksa kredensial atau login kembali. |
-| 403 | FORBIDDEN | Gunakan pengajuan yang dapat diakses. |
-| 404 | NOT_FOUND | Periksa ID dan endpoint. Data yang dihapus secara logis juga menghasilkan 404. |
+| 403 | FORBIDDEN | Pastikan akun Anda punya izin untuk mengakses pengajuan tersebut. |
+| 404 | NOT_FOUND | Periksa ID dan endpoint. Pengajuan yang sudah dihapus dengan soft delete juga menghasilkan 404. |
 | 405 | METHOD_NOT_ALLOWED | Periksa metode HTTP. |
 | 413 | PAYLOAD_TOO_LARGE | Kurangi ukuran permintaan. |
 | 422 | VALIDATION_ERROR | Perbaiki kolom dalam `errors`. |
-| 429 | RATE_LIMITED | Tunggu sesuai jumlah detik pada header `Retry-After`. |
+| 429 | RATE_LIMITED | Tunggu selama jumlah detik yang tertera di header `Retry-After`. |
 | 500 | REQUEST_FAILED | Gunakan ID permintaan untuk menelusuri log. |
 
 ### Kuota login pada jaringan bersama
 
-[AppServiceProvider](app/Providers/AppServiceProvider.php) membentuk kunci kuota dari IP dan hash email. Sistem memangkas spasi di tepi email dan mengubah huruf menjadi huruf kecil sebelum menghitung hash. Tujuannya agar variasi penulisan email memakai kuota yang sama.
+[AppServiceProvider](app/Providers/AppServiceProvider.php) menggunakan IP dan hash email untuk menentukan kuota login. Sebelum menghitung hash, aplikasi menghapus spasi di awal dan akhir alamat, lalu mengubah semua huruf menjadi huruf kecil. Variasi penulisan itu tetap memakai kuota yang sama.
 
 | Batas per menit | Alasan |
 |---|---|
-| 5 per pasangan email dan IP | Pengguna lain di jaringan yang sama tetap memiliki kuota masing-masing. |
-| 10 per email lintas IP | Percobaan dari beberapa IP tetap dihitung untuk akun yang sama. |
-| 60 per IP secara default | Semua permintaan login dari satu alamat berbagi batas gabungan, termasuk permintaan tanpa email. |
+| 5 per pasangan email dan IP | Jika Budi menghabiskan kuotanya, Siti masih punya kuota sendiri di IP yang sama. |
+| 10 per email lintas IP | Semua percobaan untuk akun yang sama tetap dihitung meski pengguna berganti IP. |
+| 60 per IP secara bawaan | Semua permintaan login dari satu IP berbagi kuota ini, termasuk permintaan tanpa email. |
 
-Jika seluruh kuota IP habis, semua akun di IP tersebut dapat menerima 429. Sesuaikan `LOGIN_PER_IP` dengan beban jaringan. Batas 60 permintaan per menit setelah autentikasi menggunakan ID pengguna dan berlaku terpisah dari kuota login.
+Jika kuota bersama habis, setiap akun yang mencoba login dari IP itu bisa menerima 429. Sesuaikan `LOGIN_PER_IP` dengan beban jaringan. Setelah login, tiap ID pengguna mendapat kuota terpisah sebanyak 60 permintaan per menit.
 
-Pada NAT, beberapa pengguna dapat memiliki satu IP publik. Pada reverse proxy, Laravel dapat membaca IP asal dari `X-Forwarded-For` jika pengirim langsung terdaftar dalam `TRUSTED_PROXIES`. Daftar kosong membuat Laravel memakai alamat koneksi langsung. Lihat [panduan konfigurasi](README.md#batas-login-dan-proxy).
+Di jaringan dengan NAT, beberapa pengguna bisa berbagi satu IP publik. Jika aplikasi berada di belakang reverse proxy, Laravel bisa membaca IP asal dari `X-Forwarded-For`. Syaratnya, IP pengirim langsung harus terdaftar di `TRUSTED_PROXIES`. Jika daftar ini kosong, Laravel memakai IP koneksi langsung. Lihat [panduan konfigurasi](README.md#batas-login-dan-proxy).
 
 ### Korelasi respons dengan log
 
-Dalam [pengujian curl](docs/hasil-curl.png), upaya login keenam Budi menghasilkan respons berikut. Nilai `Retry-After` bergantung pada sisa waktu kuota.
+Dalam [pengujian curl](docs/hasil-curl.png), server menolak percobaan login keenam Budi. Nilai `Retry-After` menunjukkan berapa detik Budi perlu menunggu sebelum mencoba lagi.
 
 ```http
 HTTP/1.1 429 Too Many Requests
@@ -79,43 +79,45 @@ X-Request-ID: 6f326de8-bf01-4e92-bdad-7d24180d5d71
 }
 ```
 
-`Log::shareContext()` membagikan ID sebelum middleware meneruskan permintaan. Bandingkan `X-Request-ID` pada header, `request_id` pada body kesalahan dan `context.request_id` pada log JSON. Ketiganya harus sama. Saat permintaan berakhir, `terminate()` membersihkan ID dan mempertahankan konteks lain.
+Cocokkan `X-Request-ID` di header respons dengan `request_id` di body kesalahan dan `context.request_id` di log JSON. Ketiganya harus sama.
 
-`ApiErrors` mencatat kejadian `api.error` dengan level `warning` untuk 4xx dan `error` untuk 5xx. Konteks juga memuat `user_id`, `endpoint`, `method`, `status`, `exception` dan `error_code`. Sebelum autentikasi, `user_id` dapat bernilai `null`. Handler memakai pola rute dan menghindari pencatatan body, token, kata sandi serta pesan SQL mentah.
+Sebelum middleware meneruskan permintaan, `Log::shareContext()` membagikan ID ke semua channel log. Setelah permintaan selesai, `terminate()` menghapus ID itu dan mempertahankan konteks lain.
+
+`ApiErrors` mencatat `api.error` pada level `warning` untuk 4xx dan `error` untuk 5xx. Setiap entri memuat `user_id`, `endpoint`, `method`, `status`, `exception`, dan `error_code`. Sebelum autentikasi, `user_id` bisa bernilai `null`. Handler mencatat pola rute tanpa menyimpan body, token, kata sandi, atau pesan SQL mentah.
 
 ## Tugas 4 — Pagination, filtering dan sorting
 
-Contoh permintaan pengguna yang sudah login
+Setelah login, pengguna bisa meminta halaman pertama berisi 10 pengajuan terbaru yang berstatus diajukan.
 
 ```http
 GET /api/pengajuan?status=diajukan&sort=created_at&order=desc&page=1&per_page=10
 ```
 
-1. [IndexPengajuanRequest](app/Http/Requests/IndexPengajuanRequest.php) memeriksa status, kolom pengurutan, arah, nomor halaman dan ukuran halaman. Nilai di luar [batas parameter](README.md#pencarian) menghasilkan 422.
-2. Scope `visibleTo` membatasi query ke data pemilik. Admin dapat melihat semua pengajuan aktif. Eloquent mengecualikan data yang dihapus secara logis.
-3. Service menambahkan filter status sebelum menghitung jumlah data. Nilai `meta.total` mengikuti hak akses dan filter pengguna.
-4. Eloquent mengikat nilai filter sebagai parameter. Daftar kolom yang diizinkan membatasi nama kolom dinamis pada `orderBy`.
-5. Jika nilai urutan utama sama, service mengurutkan ID secara menurun. Urutan halaman konsisten selama kumpulan data tetap sama.
-6. Paginator menghasilkan `data`, `links` dan `meta`. Tautan halaman membawa parameter yang sudah divalidasi.
+1. [IndexPengajuanRequest](app/Http/Requests/IndexPengajuanRequest.php) memeriksa status, kolom dan arah pengurutan, nomor halaman, serta jumlah baris per halaman. Nilai di luar [batas parameter](README.md#pencarian) menghasilkan 422.
+2. Scope `visibleTo` membatasi hasil ke pengajuan milik pengguna yang login. Admin bisa melihat semua pengajuan aktif. Eloquent mengecualikan pengajuan yang sudah dihapus dengan soft delete.
+3. Service menerapkan filter status sebelum menghitung total. Karena itu, `meta.total` hanya menghitung pengajuan yang bisa dilihat pengguna dan sesuai dengan filter.
+4. Eloquent mengikat nilai filter sebagai parameter. Untuk `orderBy`, service hanya memakai nama kolom yang lolos validasi.
+5. Jika dua pengajuan memiliki nilai yang sama pada kolom pengurutan, service menampilkan ID yang lebih besar lebih dulu. Selama datanya tetap, urutan hasil antarhalaman juga tetap.
+6. Paginator mengembalikan `data`, `links`, dan `meta`. Tautan ke halaman lain mempertahankan parameter yang sudah divalidasi.
 
-Pagination berbasis offset mendukung nomor halaman dan jumlah total. Halaman yang jauh dapat memerlukan pemindaian lebih banyak baris. Batas 100 data per halaman membatasi ukuran respons. Indeks gabungan mendukung pencarian berdasarkan pemilik atau status dan waktu pembuatan.
+Pagination berbasis offset memudahkan pengguna memilih nomor halaman dan melihat jumlah total pengajuan. Semakin jauh halaman yang diminta, semakin banyak baris yang mungkin perlu dipindai SQLite. API membatasi respons hingga 100 pengajuan per halaman. Indeks gabungan membantu SQLite mencari pengajuan berdasarkan pemilik atau status dan mengurutkannya menurut waktu pembuatan.
 
 ### Pencegahan N+1
 
-[PengajuanResource](app/Http/Resources/PengajuanResource.php) membaca kolom yang sudah tersedia, termasuk `user_id` dan `ruangan_id`. Proses serialisasi tidak memerlukan pencarian pengguna atau ruangan per baris. Eloquent memblokir lazy loading pada koleksi model di lingkungan `local` dan `testing`.
+Saat menyusun JSON, [PengajuanResource](app/Http/Resources/PengajuanResource.php) langsung membaca `user_id` dan `ruangan_id` dari baris pengajuan. API tidak perlu mencari pengguna atau ruangan untuk setiap baris. Di lingkungan `local` dan `testing`, Eloquent memblokir lazy loading pada koleksi model.
 
-[Tes regresi](tests/Feature/PengajuanTest.php) menyediakan 100 pengajuan Budi dan satu pengajuan Siti. Tes memakai simulasi autentikasi Sanctum dan cache dalam memori.
+[Tes regresi](tests/Feature/PengajuanTest.php) memakai 100 pengajuan Budi dan satu pengajuan Siti. Tes ini menyimulasikan autentikasi Sanctum dan memakai cache dalam memori agar jumlah query pagination bisa diukur secara terpisah.
 
 | Pengguna | Total yang terlihat | Query untuk 1 baris | Query untuk 100 baris |
 |---|---:|---:|---:|
 | Budi | 100 | 2 | 2 |
 | Admin | 101 | 2 | 2 |
 
-Query pertama menghitung total. Query kedua mengambil data halaman. Permintaan dengan token asli dan cache database juga dapat menjalankan query autentikasi dan pembatasan permintaan.
+Untuk Budi maupun admin, query pertama menghitung total pengajuan dan query kedua mengambil isi halaman. Jumlahnya tetap saat ukuran halaman naik dari 1 ke 100 baris. Jika Anda menggunakan token asli dan cache database, autentikasi dan pembatasan permintaan bisa menambah query.
 
 ### Rencana query SQLite
 
-[Tes data demo](tests/Feature/DemoPengajuanTest.php) menjalankan endpoint pada 3.600 pengajuan di 36 bulan. Tes memeriksa jumlah query dan menjalankan `EXPLAIN QUERY PLAN` pada SQL pengambilan halaman beserta parameter aslinya. Pengukuran memakai halaman kedua dengan urutan `created_at DESC, id DESC`.
+[Tes data demo](tests/Feature/DemoPengajuanTest.php) mengulangi pengukuran dengan 3.600 pengajuan yang tersebar dalam 36 bulan. Tes meminta halaman kedua dengan urutan `created_at DESC, id DESC`, lalu menghitung query. Untuk mengetahui indeks yang dipakai SQLite, tes menjalankan `EXPLAIN QUERY PLAN` pada query pengambilan halaman dengan parameter aslinya.
 
 | Skenario | Total terlihat | Query untuk 1 / 100 baris | Indeks untuk mengambil halaman |
 |---|---:|---:|---|
@@ -124,11 +126,11 @@ Query pertama menghitung total. Query kedua mengambil data halaman. Permintaan d
 | Budi | 1.800 | 2 / 2 | `pengajuans_user_id_created_at_index` |
 | Siti, status diajukan | 450 | 2 / 2 | `pengajuans_active_owner_status` |
 
-Sebelum [migrasi indeks](database/migrations/2026_12_22_000000_index_active_pengajuan_lists.php), SQLite memindai tabel dan membuat B-tree sementara untuk mengurutkan daftar admin. Setelah migrasi, SQLite membaca indeks aktif sesuai urutan. Untuk filter pemilik dan status, SQLite kini mencari kedua nilai melalui satu indeks. Dua indeks baru hanya memuat baris dengan `deleted_at IS NULL`.
+Sebelum [migrasi indeks](database/migrations/2026_12_22_000000_index_active_pengajuan_lists.php), SQLite memindai seluruh tabel dan membuat B-tree sementara untuk mengurutkan daftar admin. Setelah migrasi, SQLite bisa membaca pengajuan aktif langsung dari indeks sesuai urutan yang diminta. Saat Siti memilih status diajukan, SQLite mencari ID pemilik dan status lewat satu indeks. Kedua indeks baru hanya memuat baris dengan `deleted_at IS NULL`.
 
-Hasil ini berlaku untuk urutan bawaan di SQLite yang diuji. Pengurutan lain, seperti `tanggal`, dapat memakai rencana berbeda. Jumlah query yang tetap mencegah pola N+1 pada jalur ini. Waktu pencarian masih dipengaruhi ukuran data, offset dan cache.
+Pada keempat skenario ini, jumlah query tetap sama saat ukuran halaman bertambah. Tidak ada pola N+1 pada alur yang diuji. Waktu pencarian masih bergantung pada volume data, offset, dan cache. Hasil pemeriksaan indeks berlaku untuk urutan bawaan di SQLite yang diuji. Jika Anda mengurutkan berdasarkan `tanggal`, SQLite bisa memilih rencana lain.
 
-Jalankan pemeriksaan khusus dari direktori proyek.
+Untuk menguji kuota login, ID permintaan, jumlah query, dan indeks, jalankan perintah ini dari direktori proyek.
 
 ```bash
 php artisan test --filter=AuthTest

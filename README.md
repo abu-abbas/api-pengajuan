@@ -1,6 +1,6 @@
 # API pengajuan peminjaman ruang rapat
 
-REST API ini menggunakan Laravel 13, Sanctum dan SQLite. Pengguna mengelola pengajuan sendiri. Admin dapat mengakses semua pengajuan dan memberi keputusan.
+Pengguna bisa mengajukan peminjaman ruang rapat, mengubah pengajuan sendiri, dan memantau statusnya. Admin bisa melihat semua pengajuan serta menyetujui atau menolaknya. REST API ini menggunakan Laravel 13, Sanctum, dan SQLite.
 
 - [Instalasi lokal](#instalasi-lokal)
 - [Data demo lintas tahun](#data-demo-lintas-tahun)
@@ -19,9 +19,9 @@ REST API ini menggunakan Laravel 13, Sanctum dan SQLite. Pengguna mengelola peng
 
 ## Instalasi lokal
 
-Gunakan Composer 2 dan PHP 8.4.1 atau versi 8.x yang lebih baru sesuai `composer.json` dan `composer.lock`. Aktifkan PDO SQLite, mbstring, XML, DOM, cURL dan ekstensi PHP standar.
+Siapkan Composer 2 dan PHP 8.4.1 atau versi 8.x yang lebih baru, sesuai `composer.json` dan `composer.lock`. Aktifkan PDO SQLite, mbstring, XML, DOM, cURL, dan ekstensi standar PHP.
 
-Jalankan perintah berikut di Bash dari direktori proyek pada instalasi baru. Jika mesin Cloud menyediakan berkas `/workspace/php-env`, jalankan `source /workspace/php-env` terlebih dahulu.
+Untuk instalasi pertama, buka Bash di direktori proyek. Jika lingkungan Cloud menyediakan berkas `/workspace/php-env`, jalankan `source /workspace/php-env` lebih dulu.
 
 ```bash
 composer install
@@ -35,13 +35,15 @@ php artisan migrate --seed
 php artisan serve --host=127.0.0.1 --port=9000 --no-reload
 ```
 
-Jika berkas `.env` sudah ada dan `APP_KEY` masih kosong, jalankan `php artisan key:generate` sekali. Pertahankan kunci yang sudah terisi. Untuk menjalankan ulang aplikasi, cukup jalankan perintah terakhir. Jalankan `curl -i http://127.0.0.1:9000/up` dari terminal lain. Server yang aktif merespons dengan HTTP 200.
+Jika `.env` sudah ada dan `APP_KEY` masih kosong, jalankan `php artisan key:generate` sekali. Jangan ganti kunci yang sudah ada.
+
+Buka terminal lain dan jalankan `curl -i http://127.0.0.1:9000/up`. Jika server siap, Anda akan menerima HTTP 200. Untuk menyalakan kembali server, cukup ulangi perintah terakhir di blok instalasi.
 
 ## Data demo lintas tahun
 
-Untuk memperbarui database lokal yang sudah ada, jalankan `php artisan migrate --seed`. Perintah ini menambahkan indeks dan mengisi data demo. Gunakan lingkungan `local` atau `testing`.
+Jika database lokal sudah ada, jalankan `php artisan migrate --seed` untuk menambahkan indeks dan mengisi data demo. Gunakan lingkungan `local` atau `testing`.
 
-[DatabaseSeeder](database/seeders/DatabaseSeeder.php) menjalankan tiga seeder dalam satu transaksi. Pada database baru, hasilnya adalah **3 pengguna, 10 ruangan dan 3.600 pengajuan**.
+Pada database baru, [DatabaseSeeder](database/seeders/DatabaseSeeder.php) menjalankan tiga seeder dalam satu transaksi. Anda bisa langsung mencoba API dengan **3 pengguna, 10 ruangan, dan 3.600 pengajuan**.
 
 | Peran | Email | Kata sandi awal |
 |---|---|---|
@@ -49,9 +51,9 @@ Untuk memperbarui database lokal yang sudah ada, jalankan `php artisan migrate -
 | Pengguna | budi@instansi.go.id | password |
 | Pengguna | siti@instansi.go.id | password |
 
-- [UserSeeder](database/seeders/UserSeeder.php) memasukkan tiga akun dalam satu query. Email yang sudah terdaftar mempertahankan kata sandi dan perannya.
-- [RuanganSeeder](database/seeders/RuanganSeeder.php) menyiapkan Ruang A sampai J dengan kapasitas 8–80 orang. Setiap ruangan mendapat 360 pengajuan.
-- [PengajuanSeeder](database/seeders/PengajuanSeeder.php) membuat 100 pengajuan per bulan selama 36 bulan. Tanggal kegiatan dimulai pada 1 Januari tahun sebelumnya dan berakhir pada 31 Desember tahun berikutnya. Tahun acuan mengikuti waktu Jakarta saat pengisian pertama.
+- [UserSeeder](database/seeders/UserSeeder.php) menambahkan tiga akun dalam satu query. Jika email sudah terdaftar, seeder mempertahankan kata sandi dan peran akun tersebut.
+- [RuanganSeeder](database/seeders/RuanganSeeder.php) membuat Ruang A sampai J dengan kapasitas 8–80 orang. Tiap ruangan memiliki 360 pengajuan.
+- [PengajuanSeeder](database/seeders/PengajuanSeeder.php) membuat 100 pengajuan per bulan selama 36 bulan. Tahun acuan mengikuti waktu Jakarta saat pengisian pertama. Jadwal kegiatan dimulai pada 1 Januari tahun sebelumnya dan berakhir pada 31 Desember tahun berikutnya.
 
 | Pemilik | Draft | Diajukan | Disetujui | Ditolak | Total |
 |---|---:|---:|---:|---:|---:|
@@ -59,36 +61,36 @@ Untuk memperbarui database lokal yang sudah ada, jalankan `php artisan migrate -
 | Siti | 450 | 450 | 450 | 450 | 1.800 |
 | Total | 900 | 900 | 900 | 900 | 3.600 |
 
-Jika pengisian pertama berlangsung pada 2026, data mencakup 2025–2027. Setiap tahun berisi 1.200 pengajuan. Data historis membantu menguji pencarian. Validasi POST dan PUT tetap mengharuskan tanggal hari ini atau sesudahnya.
+Jika Anda pertama kali menjalankan seeder pada 2026, data mencakup 2025–2027. Setiap tahun berisi 1.200 pengajuan. Data lama bisa dipakai untuk menguji pencarian. Untuk POST dan PUT, pilih tanggal hari ini atau setelahnya.
 
-Seeder melewati seluruh paket pengajuan jika menemukan judul berawalan `[Demo Rapat] `, termasuk pada baris yang sudah dihapus secara logis. Menjalankan ulang seeder mempertahankan rentang tahun, perubahan dan penghapusan selama penanda tersebut masih ada. Data di luar paket demo dapat menambah jumlah hasil.
+Saat dijalankan ulang, seeder mencari judul yang diawali `[Demo Rapat] `, termasuk pada pengajuan yang sudah dihapus dengan soft delete. Selama masih ada satu judul dengan awalan itu, seeder tidak membuat ulang pengajuan demo. Rentang tahun tetap sama, perubahan tersimpan, dan pengajuan yang dihapus tidak muncul kembali. Pengajuan lain bisa menambah jumlah hasil pencarian.
 
 ### Uji pagination dan N+1
 
-Untuk melihat pergantian tahun di Postman, jalankan **Login admin**. Gunakan token `{{token_admin}}` sebagai Bearer Token. Pada data demo awal, bandingkan baris terakhir halaman 12 dan baris pertama halaman 13.
+Di Postman, jalankan **Login admin**, lalu gunakan `{{token_admin}}` sebagai Bearer Token. Sebelum menambahkan pengajuan lain, bandingkan baris terakhir halaman 12 dengan baris pertama halaman 13.
 
 ```http
 GET {{base_url}}/pengajuan?sort=tanggal&order=asc&per_page=100&page=12
 GET {{base_url}}/pengajuan?sort=tanggal&order=asc&per_page=100&page=13
 ```
 
-Tanggal harus berpindah dari 31 Desember ke 1 Januari. Ulangi dengan halaman 24 dan 25 untuk pergantian tahun kedua. Gunakan kolom `tanggal` agar hasil mengikuti jadwal kegiatan.
+Jika diurutkan berdasarkan `tanggal` kegiatan, halaman 12 berakhir pada 31 Desember dan halaman 13 dimulai pada 1 Januari. Bandingkan halaman 24 dan 25 untuk melihat pergantian tahun berikutnya.
 
-Untuk mengukur jumlah query dan memeriksa indeks SQLite, jalankan perintah berikut dari direktori proyek.
+Untuk menghitung query dan memeriksa indeks SQLite, jalankan tes ini dari direktori proyek.
 
 ```bash
 php artisan test --filter=DemoPengajuanTest
 ```
 
-Tes membuat 3.600 pengajuan pada SQLite dalam memori. Tes mengukur query HTTP untuk halaman berisi 1 dan 100 baris, dengan dan tanpa filter status. Lihat [hasil EXPLAIN QUERY PLAN](jawaban_analisis.md#rencana-query-sqlite) untuk urutan bawaan `created_at DESC, id DESC`.
+Tes membuat 3.600 pengajuan di SQLite dalam memori, lalu membandingkan jumlah query untuk halaman berisi 1 dan 100 baris. Dengan atau tanpa filter status, pagination tetap memakai dua query. Query pertama menghitung total pengajuan dan query kedua mengambil isi halaman. Lihat [hasil EXPLAIN QUERY PLAN](jawaban_analisis.md#rencana-query-sqlite) untuk urutan bawaan `created_at DESC, id DESC`.
 
 ## Arsitektur
 
 ### Diagram pola arsitektur
 
-Aplikasi memakai **arsitektur berlapis (Layered Architecture)** dengan **Slim Controller** dan **Service Layer**. Laravel menyuntikkan service melalui konstruktor controller. Controller menangani HTTP, service menjalankan aturan bisnis, dan model Eloquent mengakses SQLite.
+Aplikasi ini memakai arsitektur berlapis (Layered Architecture). Controller menangani permintaan dan respons HTTP (Slim Controller), sementara service menjalankan aturan bisnis (Service Layer). Laravel menyediakan service melalui konstruktor controller. Untuk membaca atau menyimpan data di SQLite, service memakai model Eloquent.
 
-Diagram menunjukkan jalur pemanggilan utama. Garis putus-putus menandai pemeriksaan akses, penyusunan respons dan penanganan kesalahan.
+Ikuti garis utuh untuk melihat alur utama. Garis putus-putus menunjukkan pemeriksaan izin, penyusunan respons, dan penanganan kesalahan.
 
 ```mermaid
 flowchart TD
@@ -113,17 +115,19 @@ flowchart TD
     errors -.-> failure["JSON kesalahan dan log"]
 ```
 
-- **Daftar** — `IndexPengajuanRequest` memvalidasi filter. Service menerapkan `visibleTo` sebelum pagination. Resource menyusun koleksi JSON.
-- **Detail** — Laravel mengambil model melalui route model binding. Controller memeriksa izin `view` dan mengirim model langsung ke resource.
-- **Perubahan** — `PengajuanRequest` memeriksa izin `update` sebelum validasi. Service membaca ulang status di dalam transaksi dan memeriksa aturan `PengajuanStatus`.
-- **Penghapusan** — Controller memeriksa izin `delete`. Service menjalankan soft delete. Controller mengembalikan HTTP 204.
+| Operasi | Alur permintaan |
+|---|---|
+| Daftar | `IndexPengajuanRequest` memvalidasi filter. Service membatasi hasil dengan `visibleTo` sebelum pagination. Resource menyusun daftar dalam format JSON. |
+| Detail | Laravel mengambil pengajuan lewat route model binding. Controller memeriksa izin `view`, lalu meneruskan model langsung ke resource. |
+| Perubahan | Pada PUT, `PengajuanRequest` memeriksa izin `update` sebelum memvalidasi data. Di dalam transaksi, service membaca ulang status dan memeriksa aturan `PengajuanStatus`. |
+| Penghapusan | Setelah controller memeriksa izin `delete`, service menjalankan soft delete. Controller mengembalikan HTTP 204. |
 
 ### Tanggung jawab komponen
 
 | Komponen | Tanggung jawab |
 |---|---|
 | [Routes](routes/api.php) | Menentukan endpoint, autentikasi Sanctum dan pembatasan permintaan. |
-| [ApiContext](app/Http/Middleware/ApiContext.php) | Membuat ID permintaan, membagikannya ke logger dan memasangnya pada header respons. |
+| [ApiContext](app/Http/Middleware/ApiContext.php) | Membuat ID permintaan dan menyertakannya di log serta header respons. |
 | [AppServiceProvider](app/Providers/AppServiceProvider.php) | Menetapkan kuota login dan mencegah lazy loading di lingkungan lokal dan pengujian. |
 | [FormRequest](app/Http/Requests) | Memeriksa parameter dan isi permintaan. |
 | [PengajuanPolicy](app/Policies/PengajuanPolicy.php) | Memeriksa hak akses untuk detail, perubahan dan penghapusan. |
@@ -133,11 +137,11 @@ flowchart TD
 | [PengajuanResource](app/Http/Resources/PengajuanResource.php) | Menentukan kolom yang boleh tampil. |
 | [ApiErrors](app/Exceptions/ApiErrors.php) | Menghasilkan respons kesalahan JSON dan log terstruktur. |
 
-Proyek memakai tabel `pengajuans` sesuai Tugas 1. Foreign key menghubungkan setiap pengajuan dengan `users` dan `ruangans`. Saat perubahan berlangsung, transaksi SQLite `IMMEDIATE` mengambil kunci tulis sebelum service membaca ulang status.
+Sesuai Tugas 1, aplikasi menyimpan pengajuan di tabel `pengajuans`. Foreign key menghubungkan setiap pengajuan ke tabel `users` dan `ruangans`. Saat ada perubahan, transaksi SQLite `IMMEDIATE` mengunci akses tulis sebelum service membaca ulang status pengajuan.
 
 ### Struktur direktori
 
-Pohon berikut menampilkan berkas utama yang digunakan untuk menjalankan, memeriksa dan menguji API.
+Untuk menelusuri satu permintaan, mulai dari rute API, lalu buka controller dan service yang dipanggilnya.
 
 ```text
 api-pengajuan/
@@ -215,13 +219,13 @@ api-pengajuan/
 └── README.md
 ```
 
-Saat instalasi, Composer mengisi `vendor/`. Konfigurasi lokal berada di `.env`. Secara default, aplikasi memakai `database/database.sqlite` dan menulis log ke `storage/logs/laravel.log`. Git mengabaikan berkas lokal tersebut.
+Composer memasang dependensi di `vendor/`. Aplikasi membaca konfigurasi lokal dari `.env`. Secara bawaan, aplikasi menyimpan data di `database/database.sqlite` dan menulis log ke `storage/logs/laravel.log`. Git mengabaikan semua berkas lokal ini.
 
 ## Kontrak API
 
-Gunakan `Content-Type: application/json` untuk login, pembuatan dan perubahan data. Kirim header `Authorization: Bearer <token>` untuk semua endpoint API kecuali login. Token berlaku 120 menit. Logout mencabut token yang digunakan untuk permintaan tersebut.
+Kirim `Content-Type: application/json` saat login, membuat pengajuan, atau mengubahnya. Semua endpoint API selain login memerlukan header `Authorization: Bearer <token>`. Token berlaku 120 menit. Logout hanya mencabut token yang dipakai untuk permintaan tersebut.
 
-Setiap respons `/api/*` yang diproses middleware membawa `X-Request-ID`. Lihat [format kesalahan dan tindakan klien](jawaban_analisis.md#respons-kesalahan) untuk menangani respons 4xx atau 5xx.
+Middleware menambahkan header `X-Request-ID` ke setiap respons `/api/*` yang diprosesnya. Jika API mengembalikan 4xx atau 5xx, lihat [format kesalahan dan tindakan klien](jawaban_analisis.md#respons-kesalahan).
 
 | Metode | Endpoint | Hasil sukses |
 |---|---|---|
@@ -233,24 +237,26 @@ Setiap respons `/api/*` yang diproses middleware membawa `X-Request-ID`. Lihat [
 | PUT | `/api/pengajuan/{id}` | 200, data lengkap setelah perubahan |
 | DELETE | `/api/pengajuan/{id}` | 204, sistem mengisi `deleted_at` |
 
-Login memerlukan `email` dan `password`. Untuk POST dan PUT pengajuan, kirim lima kolom wajib dan pilih `status` jika perlu. Server menentukan pemilik dari pengguna yang login. Jika body memuat `user_id` atau `is_admin`, API merespons dengan HTTP 422.
+Untuk login, kirim `email` dan `password`. Saat membuat atau mengubah pengajuan lewat POST atau PUT, kirim kelima kolom wajib. Sertakan `status` jika perlu.
+
+Server menetapkan pengguna yang login sebagai pemilik pengajuan baru. Jika Anda menyertakan `user_id` atau `is_admin` di body, API mengembalikan HTTP 422.
 
 | Kolom | Aturan |
 |---|---|
-| `ruangan_id` | Bilangan bulat positif. Ruangan harus tersedia di tabel `ruangans`. |
+| `ruangan_id` | Bilangan bulat positif. ID harus terdaftar di tabel `ruangans`. |
 | `judul_kegiatan` | Teks wajib, maksimal 255 karakter. |
-| `tanggal` | Format YYYY-MM-DD. Gunakan hari ini atau tanggal setelahnya berdasarkan zona Asia/Jakarta. |
+| `tanggal` | Gunakan format YYYY-MM-DD. Pilih hari ini atau tanggal setelahnya menurut zona waktu Asia/Jakarta. |
 | `jam_mulai`, `jam_selesai` | Format HH:mm. Jam selesai harus setelah jam mulai pada hari yang sama. |
-| `status` (opsional) | Nilai awal `draft`. PUT mempertahankan status saat kolom ini tidak dikirim. |
+| `status` (opsional) | Jika kolom ini tidak dikirim, POST menetapkan `draft` dan PUT mempertahankan status sebelumnya. |
 
 ### Aturan status
 
 1. Buat pengajuan dengan status `draft` atau `diajukan`.
-2. Pemilik atau admin dapat mengubah data dan berpindah antara kedua status tersebut.
-3. Hanya admin dapat mengubah `diajukan` menjadi `disetujui` atau `ditolak`. Kirim data lengkap melalui PUT.
-4. Status keputusan bersifat final. Sistem menolak PUT berikutnya dengan HTTP 422. Pemilik atau admin masih dapat melakukan soft delete.
+2. Pemilik atau admin bisa mengubah data dan beralih antara kedua status tersebut.
+3. Hanya admin yang bisa mengubah `diajukan` menjadi `disetujui` atau `ditolak`. Kirim data lengkap lewat PUT.
+4. Setelah admin mengambil keputusan, API menolak PUT berikutnya dengan HTTP 422. Pemilik atau admin masih bisa menghapus pengajuan dengan soft delete.
 
-Sistem mencatat pengajuan. Pemeriksaan bentrok jadwal antarpermintaan belum termasuk dalam cakupan ini.
+API belum memeriksa apakah jadwal peminjaman bentrok dengan pengajuan lain.
 
 ### Pencarian
 
@@ -264,14 +270,14 @@ Sistem mencatat pengajuan. Pemeriksaan bentrok jadwal antarpermintaan belum term
 
 ## Postman
 
-1. Jalankan API sesuai [Instalasi lokal](#instalasi-lokal) di komputer yang menjalankan Postman Desktop. Jika memakai server lain, pastikan Postman dapat menjangkaunya.
+1. Ikuti [panduan instalasi lokal](#instalasi-lokal) untuk menjalankan API di komputer yang sama dengan Postman Desktop. Jika API berjalan di server lain, pastikan Postman bisa mengaksesnya.
 2. Klik **Import**. Pilih [collection](postman/Pengajuan.postman_collection.json) dan [environment](postman/Lokal.postman_environment.json).
-3. Pilih environment **Pengajuan - Lokal**. Nilai awal `base_url` adalah `http://127.0.0.1:9000/api`. Sesuaikan alamat jika perlu. Pertahankan akhiran `/api` tanpa garis miring tambahan.
-4. Buka collection **API Pengajuan Ruang Rapat**. Pilih **Run collection** dan jalankan satu iterasi sesuai urutan folder.
+3. Pilih environment **Pengajuan - Lokal**. Jika alamat server berbeda, ubah `base_url` dari `http://127.0.0.1:9000/api` ke alamat server Anda. Akhiri alamat dengan `/api` tanpa garis miring tambahan.
+4. Buka collection **API Pengajuan Ruang Rapat**. Pilih **Run collection**, lalu jalankan satu iterasi sesuai urutan folder.
 
-Runner menyimpan token Budi, Siti dan admin secara terpisah. Saat membuat draft, skrip memilih tanggal besok di Jakarta dan menyimpan ID pengajuan baru. Pada akhir pengujian, runner melakukan soft delete pada pengajuan uji dan mencabut ketiga token.
+Runner melakukan login sekali untuk setiap akun demo dan menyimpan token Budi, Siti, dan admin secara terpisah. Saat Budi membuat draft, skrip memilih tanggal besok menurut waktu Jakarta dan menyimpan ID pengajuan. Di akhir pengujian, runner menghapus pengajuan uji dengan soft delete dan mencabut ketiga token.
 
-Satu iterasi menjalankan 18 permintaan dengan 32 pemeriksaan. Respons 401, 403, 422 dan 404 pada skenario penolakan adalah bagian dari pengujian. Jika menerima 429, tunggu sesuai header `Retry-After`. Satu iterasi mengirim satu permintaan login untuk setiap akun demo.
+Satu iterasi mencakup **18 permintaan dan 32 pemeriksaan**. Beberapa skenario menguji cara API menolak permintaan. Untuk skenario ini, respons 401, 403, 422, atau 404 memang diharapkan. Jika menerima 429, tunggu sesuai jumlah detik di header `Retry-After`.
 
 | Variabel environment | Penggunaan |
 |---|---|
@@ -280,11 +286,11 @@ Satu iterasi menjalankan 18 permintaan dengan 32 pemeriksaan. Respons 401, 403, 
 | `token_budi`, `token_siti`, `token_admin` | Skrip mengisi token setelah login dan membersihkannya setelah logout berhasil. |
 | `tanggal`, `pengajuan_id` | Skrip mengisi tanggal saat membuat draft dan mengambil ID dari respons HTTP 201. |
 
-Untuk mencoba secara manual, kirim **Login budi** lalu **Budi • Buat draft**. Lanjutkan dengan **Budi • Lihat detail** dan **Budi • Kirim pengajuan**. Jalankan **Logout budi** setelah selesai. Simpan token hanya di lingkungan lokal.
+Untuk mencoba alur Budi secara manual, kirim **Login budi**, lalu **Budi • Buat draft**. Buka **Budi • Lihat detail** untuk memeriksa draft sebelum menjalankan **Budi • Kirim pengajuan**. Akhiri dengan **Logout budi**. Simpan token hanya di lingkungan lokal.
 
 ## Contoh curl
 
-Jalankan contoh ini secara berurutan di Bash. Gunakan akun lokal Budi. Contoh memakai PHP untuk membaca JSON dan menentukan tanggal besok.
+Jalankan perintah ini secara berurutan dalam satu sesi Bash dengan akun lokal Budi. Skrip memakai PHP untuk membaca JSON dan menentukan tanggal besok.
 
 ```bash
 BASE=http://127.0.0.1:9000/api
@@ -312,41 +318,43 @@ unset TOKEN
 
 ## Batas login dan proxy
 
-Server memeriksa kuota IP untuk setiap permintaan ke `POST /api/login`. Jika body memuat email berupa teks yang terisi, dua batas tambahan berlaku. Sistem menghitung login yang berhasil dan gagal, termasuk permintaan yang gagal validasi. Saat kuota habis, API mengembalikan HTTP 429. Tunggu sesuai jumlah detik pada header `Retry-After`.
+Server memeriksa kuota IP pada setiap permintaan ke `POST /api/login`. Login yang berhasil, gagal, atau tidak lolos validasi ikut dihitung. Dua batas tambahan berlaku jika email di body berupa teks yang tidak kosong. Saat salah satu kuota habis, API mengembalikan HTTP 429. Header `Retry-After` menunjukkan berapa detik Anda perlu menunggu sebelum mencoba lagi.
 
 | Cakupan | Batas per menit |
 |---|---:|
 | Satu pasangan email dan IP | 5 |
 | Satu email dari semua IP | 10 |
-| Semua permintaan dari satu IP | 60 secara default, diatur melalui `LOGIN_PER_IP` |
+| Semua permintaan dari satu IP | 60 secara bawaan. Ubah lewat `LOGIN_PER_IP`. |
 
-Setelah login, semua endpoint terproteksi berbagi batas 60 permintaan per menit per ID pengguna, termasuk logout. Beberapa token dari satu akun memakai kuota yang sama.
+Setelah login, tiap ID pengguna mendapat kuota 60 permintaan per menit untuk semua endpoint yang memerlukan autentikasi, termasuk logout. Semua token milik satu akun berbagi kuota ini.
 
 ### Jaringan kantor dengan NAT
 
-Budi dan Siti dapat memakai IP publik yang sama. Saat Budi mencapai batas lima percobaan, Siti masih dapat login selama kuota emailnya dan kuota gabungan IP tersedia. NAT atau forward proxy kantor dapat menyembunyikan IP masing-masing perangkat. Sesuaikan `LOGIN_PER_IP` dengan jumlah pengguna dan kapasitas server.
+Di kantor yang memakai NAT atau forward proxy, server bisa melihat satu IP publik untuk beberapa perangkat. Misalnya, Budi sudah mencoba login lima kali dari IP kantor. Siti masih bisa login dari IP yang sama selama kuota emailnya dan kuota bersama untuk IP kantor belum habis. Sesuaikan `LOGIN_PER_IP` dengan jumlah pengguna dan kapasitas server.
 
 ### Reverse proxy
 
-Biarkan `TRUSTED_PROXIES` kosong untuk koneksi langsung. Jika ada reverse proxy yang dikelola sendiri, masukkan alamat IP proxy yang terhubung ke aplikasi. Untuk beberapa proxy berantai, cantumkan semua alamat proxy tepercaya yang dilalui. Contoh konfigurasi di `.env` menggunakan dua proxy.
+Untuk koneksi langsung, biarkan `TRUSTED_PROXIES` kosong. Jika Anda mengelola reverse proxy, masukkan alamat IP proxy yang terhubung ke aplikasi. Jika permintaan melewati beberapa proxy tepercaya, cantumkan alamat masing-masing seperti pada contoh `.env` untuk dua proxy ini.
 
 ```dotenv
 TRUSTED_PROXIES=192.0.2.10,192.0.2.11
 LOGIN_PER_IP=60
 ```
 
-1. Ganti IP contoh dengan alamat IPv4 atau IPv6 individual. [Konfigurasi proxy](config/trustedproxy.php) mengabaikan wildcard, CIDR dan nama host.
+1. Ganti setiap IP contoh dengan satu alamat IPv4 atau IPv6. [Konfigurasi proxy](config/trustedproxy.php) mengabaikan wildcard, CIDR, dan nama host.
 2. Atur proxy terluar agar menimpa `X-Forwarded-For` dengan IP koneksi klien. Proxy berikutnya menambahkan IP pengirim ke rantai tersebut.
-3. Daftarkan hanya proxy yang dikelola dan dipercaya. [Konfigurasi middleware](bootstrap/app.php) membatasi header tepercaya pada `X-Forwarded-For`. Laravel mengabaikan header itu jika pengirim langsung berada di luar daftar.
-4. Jalankan `php artisan config:clear` di lokal atau `php artisan config:cache` di produksi. Jalankan ulang proses server yang memuat konfigurasi lama.
+3. Daftarkan hanya proxy yang Anda kelola dan percaya. [Middleware](bootstrap/app.php) hanya memercayai header `X-Forwarded-For`. Laravel mengabaikannya jika pengirim langsung tidak ada dalam daftar.
+4. Jalankan `php artisan config:clear` di lingkungan lokal atau `php artisan config:cache` di produksi. Mulai ulang proses server yang masih memakai konfigurasi lama.
 
-Untuk memeriksa kedua skenario, jalankan `php artisan test --filter=AuthTest`. Tes menggunakan IP simulasi. Konfigurasi proxy aktual tetap perlu diperiksa pada jaringan tujuan.
+Jalankan `php artisan test --filter=AuthTest` untuk menguji kedua skenario dengan IP simulasi. Periksa juga konfigurasi proxy di jaringan tempat aplikasi akan berjalan.
 
 ## Penelusuran log
 
-Salin nilai header respons `X-Request-ID` dari Postman. Cari nilai tersebut di `storage/logs/laravel.log`. Middleware `ApiContext` membuat UUID di server sebelum meneruskan permintaan `/api/*`. Semua log Laravel selama pemrosesan permintaan memakai `context.request_id` yang sama di seluruh channel. Respons error juga memuat `request_id` di body JSON.
+Salin nilai `X-Request-ID` dari header respons di Postman, lalu cari nilainya di `storage/logs/laravel.log`. Jika terjadi kesalahan, Anda juga bisa mengambil ID yang sama dari `request_id` di body JSON.
 
-Untuk mencoba, kirim `GET /api/pengajuan` tanpa token dari terminal server lokal. Contoh berikut mengambil ID dari respons 401 dan mencari entri log terkait.
+Sebelum meneruskan permintaan `/api/*`, middleware `ApiContext` membuat UUID di server. Selama permintaan itu diproses, semua channel log Laravel memakai nilai `context.request_id` yang sama.
+
+Untuk mencobanya, jalankan perintah ini di terminal server lokal. Skrip mengirim `GET /api/pengajuan` tanpa token, mengambil ID dari respons 401, lalu mencari entri log yang cocok.
 
 ```bash
 REQUEST_ID=$(curl -sS -D - -o /dev/null http://127.0.0.1:9000/api/pengajuan |
@@ -354,11 +362,11 @@ REQUEST_ID=$(curl -sS -D - -o /dev/null http://127.0.0.1:9000/api/pengajuan |
 test -n "$REQUEST_ID" && grep -F "$REQUEST_ID" storage/logs/laravel.log
 ```
 
-`ApiErrors` menulis kejadian `api.error` untuk kesalahan. Permintaan yang berhasil dapat memiliki header ID tanpa entri log jika aplikasi tidak menulis pesan. Middleware membersihkan ID saat permintaan berakhir. Perintah Artisan terpisah tidak mewarisi ID tersebut.
+`ApiErrors` mencatat kesalahan sebagai `api.error`. Respons yang berhasil tetap memiliki ID meskipun aplikasi tidak menulis log. Setelah permintaan selesai, middleware membersihkan ID tersebut sehingga perintah Artisan yang berjalan terpisah tidak mewarisinya.
 
 ## Pengujian
 
-Hasil verifikasi lokal menggunakan Laravel 13.48.0 dan SQLite. PHPUnit memakai basis data dalam memori. Newman dan curl memakai server uji dengan basis data terpisah.
+Pengujian lokal memakai Laravel 13.48.0 dan SQLite. PHPUnit menjalankan tes di database dalam memori. Newman dan curl mengakses server uji dengan database terpisah.
 
 | Pemeriksaan | Hasil | Cakupan |
 |---|---|---|
@@ -367,7 +375,7 @@ Hasil verifikasi lokal menggunakan Laravel 13.48.0 dan SQLite. PHPUnit memakai b
 | Postman melalui Newman | 18 permintaan, 32 pemeriksaan lulus | Alur tiga pengguna dan respons penolakan |
 | curl | 21 permintaan sesuai harapan | Hak akses, keputusan, logout, IP bersama dan kecocokan ID log |
 
-Untuk memeriksa kemampuan tes mendeteksi regresi, delapan jenis kesalahan disimulasikan satu per satu pada salinan kode terpisah. Setiap simulasi membuat tes terkait gagal.
+Dalam uji regresi, delapan kesalahan disimulasikan satu per satu pada salinan kode terpisah. Setiap kesalahan membuat tes terkait gagal.
 
 | Kesalahan yang disimulasikan | Dampak yang terdeteksi |
 |---|---|
@@ -395,25 +403,32 @@ Jika Newman 6 tersedia, jalankan collection pada server demo yang aktif.
 newman run postman/Pengajuan.postman_collection.json -e postman/Lokal.postman_environment.json
 ```
 
-Tes [pencegahan N+1](jawaban_analisis.md#pencegahan-n1) memeriksa dua query pagination untuk 1 dan 100 baris. Autentikasi dan cache database dapat menambah query pada permintaan HTTP nyata.
+Tes [pencegahan N+1](jawaban_analisis.md#pencegahan-n1) memeriksa bahwa pagination memakai dua query untuk halaman berisi 1 maupun 100 baris. Saat Anda memakai token asli dan cache database, autentikasi dan pembatasan permintaan bisa menambah jumlah query.
 
 ### Bukti pengujian curl
 
-Budi berhasil login satu kali, lalu gagal empat kali dalam satu menit. Pada percobaan keenam, server mengembalikan 429. Siti tetap dapat login dari IP yang sama. Tangkapan layar menunjukkan kecocokan ID di header, body dan log.
+Dalam satu menit, Budi berhasil login sekali lalu gagal empat kali. Server menolak percobaan keenam dengan 429. Siti tetap bisa login dari IP yang sama. Pada tangkapan layar, ID permintaan di header, body, dan log cocok.
 
 ![Transkrip pengujian curl](docs/hasil-curl.png)
 
 ## Keamanan
 
-Kontrol aplikasi mengacu pada [OWASP API Security Top 10 2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/).
+Aplikasi ini mengacu pada [OWASP API Security Top 10 2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/). Pengujian lokal belum mencakup audit OWASP menyeluruh.
 
 | Risiko | Kontrol |
 |---|---|
-| API1 dan API5, akses objek dan fungsi | Policy memeriksa pemilik. Scope membatasi daftar. Service memeriksa peran sebelum keputusan. |
+| API1 dan API5, akses objek dan fungsi | Policy memeriksa kepemilikan, sedangkan scope membatasi daftar sesuai hak akses. Service memeriksa peran pengguna sebelum menerima keputusan. |
 | API2, autentikasi | Laravel menyimpan hash kata sandi. Sanctum membatasi umur token hingga 120 menit. Logout mencabut token yang dipakai. |
-| API3, akses properti | Server menentukan pemilik. Input `user_id` dan `is_admin` ditolak. Resource membatasi kolom keluaran. |
+| API3, akses properti | Server menentukan pemilik dan menolak input `user_id` serta `is_admin`. Resource membatasi kolom yang muncul dalam respons. |
 | API4 dan API6, penggunaan sumber daya | Login memakai [batas berlapis](#batas-login-dan-proxy). Endpoint terproteksi dibatasi 60 kali per menit per pengguna. |
-| API8, konfigurasi | Debug nonaktif, CORS lintas origin dinonaktifkan, respons API memakai `no-store` dan `nosniff`. |
+| API8, konfigurasi | Mode debug dan akses lintas origin melalui CORS dinonaktifkan. Respons API memakai `no-store` dan `nosniff`. |
 | API9, inventaris | Periksa endpoint dengan `php artisan route:list --path=api`. |
 
-Sebelum produksi, gunakan HTTPS, arahkan document root ke `public/`, tetapkan `APP_ENV=production` dan `APP_DEBUG=false`. Simpan kunci serta basis data di luar akses publik. Batasi ukuran request di reverse proxy. Lindungi log dan terapkan rotasi. Jalankan `composer audit --locked` dengan akses ke layanan advisori Packagist. Tinjau kontrol keamanan di lingkungan tujuan. Pengujian lokal belum mencakup audit OWASP menyeluruh.
+Sebelum menjalankan aplikasi di produksi, periksa pengaturan keamanan di lingkungan tujuan.
+
+- Gunakan HTTPS dan arahkan document root ke `public/`.
+- Tetapkan `APP_ENV=production` dan `APP_DEBUG=false`.
+- Simpan kunci dan database di lokasi yang tidak bisa diakses publik.
+- Batasi ukuran permintaan di reverse proxy.
+- Batasi akses ke log dan atur rotasinya.
+- Jalankan `composer audit --locked` dengan akses ke layanan advisori Packagist.
