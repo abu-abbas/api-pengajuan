@@ -15,6 +15,7 @@ Pengguna bisa mengajukan peminjaman ruang rapat, mengubah pengajuan sendiri, dan
 - [Penelusuran log](#penelusuran-log)
 - [Pengujian](#pengujian)
 - [Keamanan](#keamanan)
+- [Rekap peminjaman 2026 di SQLite](#rekap-peminjaman-2026-di-sqlite)
 - [Analisis tugas 3 dan 4](jawaban_analisis.md)
 
 ## Instalasi lokal
@@ -94,6 +95,34 @@ php artisan test --filter=DemoPengajuanTest
 ```
 
 Tes membuat 3.600 pengajuan di SQLite dalam memori, lalu membandingkan jumlah query untuk halaman berisi 1 dan 100 baris. Dengan atau tanpa filter status, pagination tetap memakai dua query. Query pertama menghitung total pengajuan dan query kedua mengambil isi halaman. Lihat [hasil EXPLAIN QUERY PLAN](jawaban_analisis.md#rencana-query-sqlite) untuk urutan bawaan `created_at DESC, id DESC`.
+
+## Rekap peminjaman 2026 di SQLite
+
+[jawaban_sql.sql](jawaban_sql.sql) menghitung pengajuan berstatus `disetujui` per ruangan dari 1 Januari hingga 31 Desember 2026. Ruangan tanpa pengajuan yang sesuai tetap muncul dengan jumlah 0.
+
+Soal menggunakan tabel `pengajuan_ruangans`, sedangkan aplikasi menggunakan `pengajuans`. Untuk mencoba query dengan data demo, buka SQLite dari direktori proyek.
+
+```bash
+sqlite3 -readonly database/database.sqlite
+```
+
+Di terminal SQLite, salin pengajuan yang belum dihapus ke tabel sementara. Tabel dan indeksnya akan hilang saat sesi berakhir.
+
+```sql
+CREATE TEMP TABLE pengajuan_ruangans (
+    id INTEGER PRIMARY KEY,
+    ruangan_id INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    tanggal TEXT NOT NULL
+);
+
+INSERT INTO pengajuan_ruangans
+SELECT id, ruangan_id, status, tanggal
+FROM pengajuans
+WHERE deleted_at IS NULL;
+```
+
+Jalankan `.read jawaban_sql.sql` di sesi yang sama. Pada data demo 2025–2027, hasilnya 30 pengajuan per ruangan atau 300 untuk 10 ruangan. Pada keluaran `EXPLAIN QUERY PLAN`, cari baris `SEARCH p` yang menyebut indeks `idx_pengajuan_ruangan_status_tanggal`. SQLite tetap membaca semua ruangan agar ruangan tanpa peminjaman ikut tampil.
 
 ## Arsitektur
 
@@ -231,6 +260,7 @@ api-pengajuan/
 ├── composer.json
 ├── composer.lock
 ├── jawaban_analisis.md
+├── jawaban_sql.sql
 ├── phpunit.xml
 └── README.md
 ```
