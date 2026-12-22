@@ -4,17 +4,17 @@
 
 ### Urutan pemeriksaan
 
-1. [ApiContext](app/Http/Middleware/ApiContext.php) membuat UUID baru untuk setiap permintaan `/api/*`, meskipun klien sudah mengirim `X-Request-ID`.
-2. Laravel menentukan IP klien dari alamat koneksi dan daftar reverse proxy tepercaya. Untuk login, Laravel memeriksa kuota sebelum memvalidasi data. Pada endpoint yang memerlukan autentikasi, Sanctum memeriksa token lebih dulu agar Laravel bisa menghitung kuota per pengguna.
-3. [FormRequest](app/Http/Requests) membaca data login serta pengajuan POST dan PUT dari body. Untuk daftar pengajuan, parameter berasal dari query string. Pada PUT, policy memeriksa izin pengguna sebelum Laravel memvalidasi kolom.
-4. Controller meneruskan hasil `validated()` ke service. Saat membuat pengajuan, service menetapkan pengguna yang login sebagai pemilik. API menolak kolom `user_id` dan `is_admin` dari klien.
-5. Saat menerima PUT, [PengajuanService](app/Services/PengajuanService.php) membuka transaksi SQLite `IMMEDIATE`. Setelah mendapat kunci tulis, service membaca ulang status pengajuan. Jika perubahan status melanggar aturan, service melempar `ValidationException` dan Laravel membatalkan transaksi.
+1. [ApiContext](app/Http/Middleware/ApiContext.php) membuat UUID baru untuk setiap request via `/api/*`, termasuk saat request sudah memiliki `X-Request-ID`.
+2. Middleware menentukan IP client dari alamat koneksi dan daftar reverse proxy. Untuk login, middleware memeriksa kuota sebelum memvalidasi data. Pada endpoint yang memerlukan autentikasi, Sanctum memeriksa token lebih dulu agar Laravel bisa menghitung kuota per pengguna.
+3. [FormRequest](app/Http/Requests) membaca payload login saat pengajuan POST dan PUT dari body. Untuk daftar pengajuan, parameter berasal dari query string. Pada PUT, policy memeriksa izin pengguna sebelum Laravel memvalidasi kolom.
+4. Controller meneruskan hasil `validated()` ke service. Saat membuat pengajuan, service menetapkan pengguna yang login sebagai pemilik. API menolak kolom `user_id` dan `is_admin` dari client.
+5. Saat terima request PUT, [PengajuanService](app/Services/PengajuanService.php) open transaction SQLite `IMMEDIATE`. Setelah mendapat key, service membaca ulang status pengajuan. Jika perubahan status tidak lolos validasi, service akan mereturn `ValidationException` dan Aplikasi akan membatalkan transaksi.
 
-Pada PUT, kode 403 berarti pengguna tidak punya izin untuk mengubah pengajuan itu. Kode 422 berarti pengguna punya izin, tetapi data atau perubahan statusnya tidak valid.
+Pada PUT, kode 403 berarti pengguna tidak memiliki izin untuk mengubah pengajuan. Kode 422 berarti pengguna memiliki izin, tetapi data atau perubahan statusnya tidak lolos validasi.
 
-- Siti mencoba mengubah pengajuan Budi. [Policy](app/Policies/PengajuanPolicy.php) menolak akses Siti dengan 403.
+- Siti mencoba mengubah pengajuan Budi. [Policy](app/Policies/PengajuanPolicy.php) menolak akses Siti dengan error code 403.
 - Budi bisa mengubah pengajuannya sendiri. Namun, saat ia mencoba menyetujuinya, [aturan status](app/Enums/PengajuanStatus.php) menolak perubahan itu dengan 422.
-- Admin menyetujui pengajuan berstatus `diajukan` dan mengirim data lengkap yang valid. API mengembalikan 200. Jika admin mencoba mengubahnya lagi, API mengembalikan 422 karena keputusan sudah final.
+- Admin menyetujui pengajuan berstatus `diajukan` dan mengirim data yang sudah valid. API mengembalikan 200. Jika admin mencoba mengubahnya lagi, API mengembalikan 422 karena keputusan sudah final.
 
 ### Respons kesalahan
 
@@ -33,9 +33,9 @@ Pada PUT, kode 403 berarti pengguna tidak punya izin untuk mengubah pengajuan it
 }
 ```
 
-API menampilkan pesan umum dalam bahasa Indonesia. Bahasa pesan per kolom mengikuti pengaturan Laravel. Agar klien bisa menentukan tindakan tanpa bergantung pada bahasa pesan, gunakan `error_code` dan nama kolom di `errors`.
+API menampilkan pesan umum dalam bahasa Indonesia. Bahasa pesan per kolom mengikuti pengaturan Laravel. Agar client bisa menentukan tindakan tanpa bergantung pada bahasa pesan, gunakan `error_code` dan nama kolom di `errors`.
 
-| HTTP | Kode | Tindakan klien |
+| HTTP | Kode | Tindakan client |
 |---|---|---|
 | 401 | UNAUTHENTICATED | Periksa kredensial atau login kembali. |
 | 403 | FORBIDDEN | Pastikan akun Anda punya izin untuk mengakses pengajuan tersebut. |
