@@ -19,25 +19,36 @@ Pengguna bisa mengajukan peminjaman ruang rapat, mengubah pengajuan sendiri, dan
 
 ## Instalasi lokal
 
-Siapkan Composer 2 dan PHP 8.4.1 atau versi 8.x yang lebih baru, sesuai `composer.json` dan `composer.lock`. Aktifkan PDO SQLite, mbstring, XML, DOM, cURL, dan ekstensi standar PHP.
+Siapkan Git, Composer 2, dan PHP 8.4.1 atau versi 8.x yang lebih baru. Aktifkan ekstensi PDO SQLite, mbstring, XML, DOM, dan cURL. Untuk menjalankan `php artisan dev`, pasang juga Node.js LTS terbaru beserta npm.
 
-Untuk instalasi pertama, buka Bash di direktori proyek. Jika lingkungan Cloud menyediakan berkas `/workspace/php-env`, jalankan `source /workspace/php-env` lebih dulu.
+### Instalasi pertama
+
+Buka terminal di folder tempat Anda ingin menyimpan proyek. Di Windows, gunakan Git Bash atau PowerShell.
 
 ```bash
+git clone https://github.com/abu-abbas/api-pengajuan.git
+cd api-pengajuan
 composer install
-composer check-platform-reqs
-if [ ! -f .env ]; then
-  cp .env.example .env
-  php artisan key:generate
-fi
-touch database/database.sqlite
+cp .env.example .env
+php artisan key:generate
 php artisan migrate --seed
-php artisan serve --host=127.0.0.1 --port=9000 --no-reload
 ```
 
-Jika `.env` sudah ada dan `APP_KEY` masih kosong, jalankan `php artisan key:generate` sekali. Jangan ganti kunci yang sudah ada.
+Jika Laravel bertanya apakah Anda ingin membuat database SQLite, pilih **Yes**. Laravel akan membuat `database/database.sqlite`, menjalankan migrasi, dan mengisi [data demo](#data-demo-lintas-tahun).
 
-Buka terminal lain dan jalankan `curl -i http://127.0.0.1:9000/up`. Jika server siap, Anda akan menerima HTTP 200. Untuk menyalakan kembali server, cukup ulangi perintah terakhir di blok instalasi.
+### Menjalankan API
+
+Jalankan server dan pemroses antrean dari folder `api-pengajuan`.
+
+```bash
+php artisan dev
+```
+
+Saat pertama kali dijalankan, npm mungkin meminta izin untuk memasang paket pendukung. Ketik `y` lalu tekan Enter.
+
+Biarkan terminal tetap terbuka. Buka <http://127.0.0.1:8000/up> di browser. Jika server merespons dengan HTTP 200, Anda bisa [mencoba API di Postman](#postman) dengan `base_url` bernilai `http://127.0.0.1:8000/api`.
+
+Jika hanya ingin mencoba API tanpa Node.js, gunakan `php artisan serve` sebagai pengganti `php artisan dev`. Untuk menjalankan API lagi, cukup ulangi perintah yang Anda pilih.
 
 ## Data demo lintas tahun
 
@@ -272,7 +283,7 @@ API belum memeriksa apakah jadwal peminjaman bentrok dengan pengajuan lain.
 
 1. Ikuti [panduan instalasi lokal](#instalasi-lokal) untuk menjalankan API di komputer yang sama dengan Postman Desktop. Jika API berjalan di server lain, pastikan Postman bisa mengaksesnya.
 2. Klik **Import**. Pilih [collection](postman/Pengajuan.postman_collection.json) dan [environment](postman/Lokal.postman_environment.json).
-3. Pilih environment **Pengajuan - Lokal**. Jika alamat server berbeda, ubah `base_url` dari `http://127.0.0.1:9000/api` ke alamat server Anda. Akhiri alamat dengan `/api` tanpa garis miring tambahan.
+3. Pilih environment **Pengajuan - Lokal**. Jika alamat server berbeda, ubah `base_url` dari `http://127.0.0.1:8000/api` ke alamat server Anda. Akhiri alamat dengan `/api` tanpa garis miring tambahan.
 4. Buka collection **API Pengajuan Ruang Rapat**. Pilih **Run collection**, lalu jalankan satu iterasi sesuai urutan folder.
 
 Runner melakukan login sekali untuk setiap akun demo dan menyimpan token Budi, Siti, dan admin secara terpisah. Saat Budi membuat draft, skrip memilih tanggal besok menurut waktu Jakarta dan menyimpan ID pengajuan. Di akhir pengujian, runner menghapus pengajuan uji dengan soft delete dan mencabut ketiga token.
@@ -293,7 +304,7 @@ Untuk mencoba alur Budi secara manual, kirim **Login budi**, lalu **Budi • Bua
 Jalankan perintah ini secara berurutan dalam satu sesi Bash dengan akun lokal Budi. Skrip memakai PHP untuk membaca JSON dan menentukan tanggal besok.
 
 ```bash
-BASE=http://127.0.0.1:9000/api
+BASE=http://127.0.0.1:8000/api
 TOKEN=$(curl -fsS "$BASE/login" -H 'Content-Type: application/json' \
   -d '{"email":"budi@instansi.go.id","password":"password"}' |
   php -r 'echo json_decode(stream_get_contents(STDIN))->token;')
@@ -357,7 +368,7 @@ Sebelum meneruskan permintaan `/api/*`, middleware `ApiContext` membuat UUID di 
 Untuk mencobanya, jalankan perintah ini di terminal server lokal. Skrip mengirim `GET /api/pengajuan` tanpa token, mengambil ID dari respons 401, lalu mencari entri log yang cocok.
 
 ```bash
-REQUEST_ID=$(curl -sS -D - -o /dev/null http://127.0.0.1:9000/api/pengajuan |
+REQUEST_ID=$(curl -sS -D - -o /dev/null http://127.0.0.1:8000/api/pengajuan |
   awk 'tolower($1) == "x-request-id:" {sub(/\r$/, "", $2); print $2}')
 test -n "$REQUEST_ID" && grep -F "$REQUEST_ID" storage/logs/laravel.log
 ```
